@@ -1,3 +1,4 @@
+import axios from 'axios';
 import * as React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -63,6 +64,37 @@ import {
     LockIcon,
     SendIcon,
 } from 'lucide-react';
+
+
+/**
+ * A random UUID for the transfer's idempotency key. crypto.randomUUID only exists on HTTPS
+ * or localhost, and self-hosted installs are often opened over plain HTTP on a LAN address,
+ * so fall back to getRandomValues, which works everywhere.
+ */
+function newIdempotencyKey(): string {
+    if (typeof globalThis.crypto.randomUUID === 'function') {
+        return globalThis.crypto.randomUUID();
+    }
+
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** The API's own message (e.g. a validation error) instead of Axios's generic one. */
+function apiErrorMessage(error: unknown, fallback: string): string {
+    if (axios.isAxiosError<{ message?: string; errors?: Record<string, string[]> }>(error)) {
+        const data = error.response?.data;
+        const firstFieldError = data?.errors ? Object.values(data.errors)[0]?.[0] : undefined;
+
+        return firstFieldError ?? data?.message ?? fallback;
+    }
+
+    return (error as Error | null)?.message || fallback;
+}
 
 export default function SettlementPage() {
     const queryClient = useQueryClient();
@@ -151,7 +183,7 @@ export default function SettlementPage() {
         setSelectedTransfer({
             ...transfer,
             chosenAmount: transfer.amount,
-            idempotencyKey: globalThis.crypto.randomUUID(),
+            idempotencyKey: newIdempotencyKey(),
         });
     };
 
@@ -488,7 +520,7 @@ export default function SettlementPage() {
 
                     {mutation.isError && (
                         <p className="mt-2 text-xs text-destructive">
-                            {(mutation.error as Error)?.message || 'Failed to execute settlement.'}
+                            {apiErrorMessage(mutation.error, 'Failed to execute settlement.')}
                         </p>
                     )}
 
@@ -572,7 +604,7 @@ export default function SettlementPage() {
 
                     {transferMutation.isError && (
                         <p className="text-xs text-destructive">
-                            {(transferMutation.error as Error)?.message || 'Failed to record the transfer.'}
+                            {apiErrorMessage(transferMutation.error, 'Failed to record the transfer.')}
                         </p>
                     )}
 

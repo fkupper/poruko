@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -146,6 +147,60 @@ describe('SettlementPage', () => {
                 idempotency_key: expect.any(String),
             });
         });
+    });
+
+    it('shows the server message and works without crypto.randomUUID (plain HTTP)', async () => {
+        const user = userEvent.setup();
+        const randomUUID = globalThis.crypto.randomUUID;
+        Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+
+        try {
+            fetchSettlementPeriodsMock.mockResolvedValueOnce([]);
+            fetchSettlementPreviewMock.mockResolvedValueOnce({
+                period_start: '2026-09-01',
+                period_end: '2026-09-30',
+                settlement_mode: 'direct_p2p',
+                is_settled: false,
+                executed_at: null,
+                summary: { total_shared_spend: 10_000, pool_base_budget: 0, pool_current_balance: 0 },
+                required_transfers: [
+                    {
+                        from_account_id: 22,
+                        to_account_id: 11,
+                        from_account_owner_id: 2,
+                        amount: 5_000,
+                        instruction: 'Bob transfers to Alice',
+                        can_record: true,
+                    },
+                ],
+                user_breakdowns: [],
+            });
+            recordMidCycleSettlementTransferMock.mockRejectedValueOnce(
+                new AxiosError('Request failed with status code 422', '422', undefined, undefined, {
+                    status: 422,
+                    statusText: 'Unprocessable Content',
+                    headers: {},
+                    config: { headers: new AxiosHeaders() },
+                    data: {
+                        message: 'The given data was invalid.',
+                        errors: { from_account_id: ['This transfer is not currently required for the selected cycle.'] },
+                    },
+                }),
+            );
+
+            renderSettlementPage();
+
+            await user.click(await screen.findByRole('button', { name: /record transfer now/i }));
+            await user.click(screen.getByRole('button', { name: /^record transfer$/i }));
+
+            expect(
+                await screen.findByText('This transfer is not currently required for the selected cycle.'),
+            ).toBeInTheDocument();
+            const payload = recordMidCycleSettlementTransferMock.mock.calls[0][1] as { idempotency_key: string };
+            expect(payload.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        } finally {
+            Object.defineProperty(globalThis.crypto, 'randomUUID', { value: randomUUID, configurable: true });
+        }
     });
 
     it('lets the user record a smaller amount than the suggestion', async () => {
