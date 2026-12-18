@@ -156,10 +156,11 @@ final class GateWebMcpAgent
      */
     private function payload(Request $request): array
     {
-        /** @var array<string, mixed> $payload */
-        return [
-            ...$request->query(),
-            ...$request->json()->all(),
-        ];
+        /** @var array<string, mixed> $query */
+        $query = $request->query();
+        /** @var array<string, mixed> $body */
+        $body = $request->json()->all();
+
+        return [...$query, ...$body];
     }
 }
