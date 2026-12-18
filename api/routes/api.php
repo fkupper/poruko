@@ -53,6 +53,7 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
         ->middleware([
             'can:view,ledger',
             App\Http\Middleware\SetLedgerTeamId::class,
+            App\Http\Middleware\GateWebMcpAgent::class,
         ])
         ->name('ledgers.')
         ->group(function (): void {
@@ -85,6 +86,8 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
             Route::get('/mcp-action-logs', [McpActionLogController::class, 'index'])->name('mcp-action-logs.index');
 
             Route::get('/pending-transactions', [PendingTransactionController::class, 'index'])->name('pending-transactions.index');
+            // Agent proposals only: always MCP-sourced and gated by the space's MCP write flag.
+            Route::post('/pending-transactions', [PendingTransactionController::class, 'store'])->name('pending-transactions.store');
             Route::post('/pending-transactions/approve-batch', [PendingTransactionController::class, 'approveBatch'])->name('pending-transactions.approve-batch');
             Route::post('/pending-transactions/reject-batch', [PendingTransactionController::class, 'rejectBatch'])->name('pending-transactions.reject-batch');
             Route::patch('/pending-transactions/{pendingTransaction}', [PendingTransactionController::class, 'update'])->name('pending-transactions.update');

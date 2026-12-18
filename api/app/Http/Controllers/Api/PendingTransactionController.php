@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\McpOperation;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BatchReviewPendingTransactionsRequest;
 use App\Http\Requests\RejectPendingTransactionRequest;
+use App\Http\Requests\StorePendingTransactionRequest;
 use App\Http\Requests\UpdatePendingTransactionRequest;
 use App\Http\Resources\PendingTransactionResource;
 use App\Http\Resources\TransactionResource;
@@ -17,6 +19,9 @@ use App\Modules\Ledger\Actions\RejectPendingTransactionsAction;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use App\Modules\Ledger\Queries\PendingTransactionIndexQuery;
+use App\Modules\Mcp\Actions\SubmitMcpTransactionAction;
+use App\Modules\Mcp\Exceptions\McpAuthorizationException;
+use App\Modules\Mcp\Services\McpCapabilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,6 +36,48 @@ class PendingTransactionController extends Controller
         $this->authorize('viewAny', [PendingTransaction::class, $ledger]);
 
         return PendingTransactionResource::collection($query->execute($ledger));
+    }
+
+    /**
+     * Agent proposal from the browser (WebMCP). Always lands in the approval queue with
+     * source MCP, and is refused unless the space allows MCP writes for this member.
+     */
+    public function store(
+        StorePendingTransactionRequest $request,
+        Ledger $ledger,
+        McpCapabilityService $capabilities,
+        SubmitMcpTransactionAction $action,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        try {
+            $capabilities->assert($user, $ledger, McpOperation::Write);
+            $settings = $capabilities->membership($user, $ledger);
+
+            $result = $action->execute(
+                $user,
+                $ledger,
+                $settings,
+                [...$request->validated(), 'tool' => 'webmcp:propose-transaction'],
+                forceQueue: true,
+            );
+        } catch (McpAuthorizationException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], Response::HTTP_FORBIDDEN);
+        } catch (InvalidLedgerPostingException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $pending = $result['pending_transaction'] ?? null;
+        assert($pending instanceof PendingTransaction);
+
+        return PendingTransactionResource::make($pending)
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function update(
