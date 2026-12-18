@@ -25,6 +25,7 @@ class UpdateLedgerSettingsRequest extends FormRequest
             'settlement_timezone',
             'settlement_cutoff_time',
             'settlement_auto_execute_enabled',
+            'transfers_require_confirmation',
         ];
 
         if ($this->hasAny($settlementFields)) {
@@ -48,6 +49,7 @@ class UpdateLedgerSettingsRequest extends FormRequest
             'settlement_timezone' => ['nullable', 'string', 'timezone'],
             'settlement_cutoff_time' => ['nullable', 'string', 'date_format:H:i:s'],
             'settlement_auto_execute_enabled' => ['nullable', 'boolean'],
+            'transfers_require_confirmation' => ['nullable', 'boolean'],
         ];
     }
 }

@@ -6,6 +6,12 @@ import { centsToCurrency, formatPercent } from '@/lib/currency';
 import { useLedgerCurrencySymbol } from '@/hooks/use-ledger-currency';
 import { useLedgerStore } from '@/stores/ledgerStore';
 import { TransactionsTable } from '@/features/transactions/TransactionsTable/TransactionsTable';
+import { TransferDialog, type TransferDraft } from '@/features/transfers/TransferDialog/TransferDialog';
+import { fetchLedgers } from '@/api/ledgers';
+import type { RecordTransferResult, SettlementTransferInstruction } from '@/api/types';
+import { apiErrorMessage } from '@/lib/apiError';
+import { useAuthStore } from '@/stores/authStore';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -44,6 +50,7 @@ import {
     ChevronUpIcon,
     HandCoinsIcon,
     LockIcon,
+    SendIcon,
 } from 'lucide-react';
 
 export default function SettlementPage() {
@@ -57,6 +64,23 @@ export default function SettlementPage() {
     const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
     const [showMathBreakdown, setShowMathBreakdown] = React.useState(true);
     const [confirmText, setConfirmText] = React.useState('');
+    const currentUserId = useAuthStore((s) => s.user?.id ?? null);
+    const { data: ledgers } = useQuery({ queryKey: ['ledgers'], queryFn: fetchLedgers });
+    const canManageSettlements =
+        ledgers?.find((l) => l.id === activeLedgerId)?.can_manage_settlements === true;
+    const [transferDraft, setTransferDraft] = React.useState<(TransferDraft & { suggested: number }) | null>(null);
+    const [transferNotice, setTransferNotice] = React.useState<string | null>(null);
+
+    const canPay = (tx: SettlementTransferInstruction) =>
+        canManageSettlements || (tx.from_account_owner_id != null && tx.from_account_owner_id === currentUserId);
+
+    const onTransferRecorded = (result: RecordTransferResult) => {
+        setTransferNotice(
+            result.status === 'awaiting_confirmation'
+                ? 'Transfer recorded. It counts once the recipient confirms it in their approval queue.'
+                : 'Transfer recorded. The suggestions below are updated.',
+        );
+    };
 
     const { data: periods = [] } = useQuery({
         queryKey: ['settlement-periods', activeLedgerId],
@@ -235,6 +259,12 @@ export default function SettlementPage() {
                         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                             Required Transfer Actions
                         </h2>
+                        {transferNotice && (
+                            <Alert className="mb-3">
+                                <CheckCircle2Icon />
+                                <AlertDescription>{transferNotice}</AlertDescription>
+                            </Alert>
+                        )}
                         {settlement.required_transfers.length === 0 ? (
                             <Empty className="border bg-card">
                                 <EmptyHeader>
@@ -259,13 +289,32 @@ export default function SettlementPage() {
                                                         {tx.instruction}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        From Account #{tx.from_account_id} to Joint Account #
-                                                        {tx.to_account_id}
+                                                        From {tx.from_account_name ?? `account #${tx.from_account_id}`} to{' '}
+                                                        {tx.to_account_name ?? `account #${tx.to_account_id}`}
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="font-mono text-xl font-bold text-inflow">
-                                                {centsToCurrency(tx.amount, currencySymbol)}
+                                            <div className="flex items-center gap-4">
+                                                <div className="font-mono text-xl font-bold text-inflow">
+                                                    {centsToCurrency(tx.amount, currencySymbol)}
+                                                </div>
+                                                {!settlement.is_settled && canPay(tx) && (
+                                                    <Button
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            setTransferDraft({
+                                                                fromAccountId: tx.from_account_id,
+                                                                toAccountId: tx.to_account_id,
+                                                                amount: tx.amount,
+                                                                description: tx.instruction,
+                                                                suggested: tx.amount,
+                                                            })
+                                                        }
+                                                    >
+                                                        <SendIcon data-icon="inline-start" />
+                                                        Pay now
+                                                    </Button>
+                                                )}
                                             </div>
                                         </CardContent>
                                     </Card>
@@ -392,7 +441,7 @@ export default function SettlementPage() {
 
                     {mutation.isError && (
                         <p className="mt-2 text-xs text-destructive">
-                            {(mutation.error as Error)?.message || 'Failed to execute settlement.'}
+                            {apiErrorMessage(mutation.error, 'Failed to execute settlement.')}
                         </p>
                     )}
 
@@ -410,6 +459,15 @@ export default function SettlementPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <TransferDialog
+                open={transferDraft !== null}
+                onOpenChange={(open) => {
+                    if (!open) setTransferDraft(null);
+                }}
+                draft={transferDraft ?? undefined}
+                suggestedAmount={transferDraft?.suggested}
+                onRecorded={onTransferRecorded}
+            />
         </div>
     );
 }

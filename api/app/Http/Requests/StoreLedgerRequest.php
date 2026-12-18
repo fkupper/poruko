@@ -25,6 +25,7 @@ class StoreLedgerRequest extends FormRequest
             'settlement_cutoff_day' => ['nullable', 'integer', 'between:1,31'],
             'settlement_timezone' => ['nullable', 'string', 'timezone'],
             'settlement_auto_execute_enabled' => ['nullable', 'boolean'],
+            'transfers_require_confirmation' => ['nullable', 'boolean'],
         ];
     }
 

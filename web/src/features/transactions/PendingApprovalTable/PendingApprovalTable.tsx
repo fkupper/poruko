@@ -35,6 +35,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useLedgerCurrencySymbol } from '@/hooks/use-ledger-currency';
 import { centsToCurrency } from '@/lib/currency';
+import { apiErrorMessage } from '@/lib/apiError';
+import { useAuthStore } from '@/stores/authStore';
 import { useLedgerStore } from '@/stores/ledgerStore';
 
 import { PendingTransactionReviewDialog } from './PendingTransactionReviewDialog';
@@ -45,6 +47,13 @@ interface ReviewRequest {
 }
 
 function isReadyForApproval(transaction: PendingTransaction): boolean {
+    if (transaction.kind === 'transfer') {
+        // A transfer has no split: it moves money from one account to another.
+        return transaction.payer_account_id !== null
+            && transaction.destination_account_id !== null
+            && transaction.suggested_amount !== null;
+    }
+
     const hasSplitDetails = transaction.suggested_split_rule !== null
         && (
             transaction.suggested_split_rule !== 'individual'
@@ -87,6 +96,16 @@ export function PendingApprovalTable() {
     const [rejectingIds, setRejectingIds] = React.useState<number[]>([]);
     const [reviewingTransaction, setReviewingTransaction] = React.useState<PendingTransaction | null>(null);
 
+    const currentUserId = useAuthStore((state) => state.user?.id ?? null);
+    const isTransfer = (transaction: PendingTransaction) => transaction.kind === 'transfer';
+    // Only the member receiving a transfer confirms it; the payer can still withdraw it.
+    const canApprove = (transaction: PendingTransaction) =>
+        !isTransfer(transaction) || transaction.recipient_user_id === currentUserId;
+    const canReject = (transaction: PendingTransaction) =>
+        !isTransfer(transaction)
+        || transaction.recipient_user_id === currentUserId
+        || transaction.proposed_by_user_id === currentUserId;
+
     const { data: pendingTransactions = [], isPending } = useQuery({
         queryKey: ['pending-transactions', activeLedgerId],
         queryFn: () => fetchPendingTransactions(activeLedgerId!),
@@ -121,7 +140,8 @@ export function PendingApprovalTable() {
 
     const selectedTransactions = pendingTransactions.filter((transaction) => selectedIds.has(transaction.id));
     const selectedAreReady = selectedTransactions.length > 0
-        && selectedTransactions.every(isReadyForApproval);
+        && selectedTransactions.every((transaction) => isReadyForApproval(transaction) && canApprove(transaction));
+    const selectedCanBeRejected = selectedTransactions.length > 0 && selectedTransactions.every(canReject);
     const allSelected = pendingTransactions.length > 0
         && selectedIds.size === pendingTransactions.length;
 
@@ -175,7 +195,7 @@ export function PendingApprovalTable() {
                         <Button
                             size="sm"
                             variant="outline"
-                            disabled={selectedIds.size === 0 || reviewMutation.isPending}
+                            disabled={!selectedCanBeRejected || reviewMutation.isPending}
                             onClick={() => setRejectingIds(Array.from(selectedIds))}
                         >
                             <XCircleIcon data-icon="inline-start" />
@@ -255,9 +275,20 @@ export function PendingApprovalTable() {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline">
-                                                {splitRuleLabel(transaction.suggested_split_rule)}
-                                            </Badge>
+                                            {isTransfer(transaction) ? (
+                                                <div className="flex flex-col items-start gap-1">
+                                                    <Badge variant="outline">Transfer</Badge>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {transaction.recipient_user_id === currentUserId
+                                                            ? 'Confirm you received it'
+                                                            : 'Waiting for the recipient'}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <Badge variant="outline">
+                                                    {splitRuleLabel(transaction.suggested_split_rule)}
+                                                </Badge>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-xs text-muted-foreground">
                                             {transaction.payer_account_name || 'Unassigned'}
@@ -271,20 +302,22 @@ export function PendingApprovalTable() {
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex justify-end gap-1">
-                                                <Button
-                                                    size="icon-sm"
-                                                    variant="ghost"
-                                                    aria-label={`Review ${transaction.suggested_description || `proposal ${transaction.id}`}`}
-                                                    disabled={reviewMutation.isPending}
-                                                    onClick={() => setReviewingTransaction(transaction)}
-                                                >
-                                                    <PencilIcon />
-                                                </Button>
+                                                {!isTransfer(transaction) && (
+                                                    <Button
+                                                        size="icon-sm"
+                                                        variant="ghost"
+                                                        aria-label={`Review ${transaction.suggested_description || `proposal ${transaction.id}`}`}
+                                                        disabled={reviewMutation.isPending}
+                                                        onClick={() => setReviewingTransaction(transaction)}
+                                                    >
+                                                        <PencilIcon />
+                                                    </Button>
+                                                )}
                                                 <Button
                                                     size="icon-sm"
                                                     variant="ghost"
                                                     aria-label={`Approve ${transaction.suggested_description || `proposal ${transaction.id}`}`}
-                                                    disabled={!ready || reviewMutation.isPending}
+                                                    disabled={!ready || !canApprove(transaction) || reviewMutation.isPending}
                                                     onClick={() => reviewMutation.mutate({
                                                         decision: 'approve',
                                                         ids: [transaction.id],
@@ -296,7 +329,7 @@ export function PendingApprovalTable() {
                                                     size="icon-sm"
                                                     variant="ghost"
                                                     aria-label={`Reject ${transaction.suggested_description || `proposal ${transaction.id}`}`}
-                                                    disabled={reviewMutation.isPending}
+                                                    disabled={!canReject(transaction) || reviewMutation.isPending}
                                                     onClick={() => setRejectingIds([transaction.id])}
                                                 >
                                                     <XCircleIcon />
@@ -311,7 +344,7 @@ export function PendingApprovalTable() {
 
                     {reviewMutation.isError && (
                         <p className="mt-3 text-sm text-destructive">
-                            {(reviewMutation.error as Error).message || 'The review could not be completed.'}
+                            {apiErrorMessage(reviewMutation.error, 'The review could not be completed.')}
                         </p>
                     )}
                 </CardContent>

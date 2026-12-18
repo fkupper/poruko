@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $settlement_cutoff_day
  * @property string|null $settlement_cutoff_time
  * @property bool $settlement_auto_execute_enabled
+ * @property bool $transfers_require_confirmation
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read LedgerUser|null $pivot
@@ -35,6 +36,7 @@ class Ledger extends Model
         'settlement_cutoff_day',
         'settlement_cutoff_time',
         'settlement_auto_execute_enabled',
+        'transfers_require_confirmation',
     ];
 
     /**
@@ -44,6 +46,7 @@ class Ledger extends Model
     {
         return [
             'settlement_auto_execute_enabled' => 'boolean',
+            'transfers_require_confirmation' => 'boolean',
             'settlement_mode' => SettlementMode::class,
         ];
     }

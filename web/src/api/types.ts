@@ -25,6 +25,10 @@ export interface Ledger {
     settlement_cutoff_day: number;
     settlement_cutoff_time: string;
     settlement_auto_execute_enabled: boolean;
+    /** Transfers into another member's personal account wait for that member to confirm. */
+    transfers_require_confirmation: boolean;
+    /** Whether the signed-in member may manage settlements (and send from the pool). */
+    can_manage_settlements?: boolean;
     users_count?: number;
     created_at: string | null;
     updated_at: string | null;
@@ -43,7 +47,7 @@ export interface Ledger {
 }
 
 export type SplitRule = 'proportional' | 'equal' | 'individual' | 'manual';
-export type TransactionType = 'manual' | 'recurring' | 'settlement' | 'reversal';
+export type TransactionType = 'manual' | 'recurring' | 'settlement' | 'reversal' | 'transfer';
 export type TransactionSource = 'manual' | 'blueprint' | 'mcp' | 'ai_import' | 'system';
 
 export interface ParticipantShare {
@@ -168,7 +172,24 @@ export interface SettlementTransferInstruction {
     to_account_id: number;
     amount: number;
     instruction: string;
+    from_account_name?: string | null;
+    to_account_name?: string | null;
+    from_account_owner_id?: number | null;
+    to_account_owner_id?: number | null;
 }
+
+export interface RecordTransferPayload {
+    from_account_id: number;
+    to_account_id: number;
+    amount: number;
+    date?: string;
+    description?: string;
+    idempotency_key: string;
+}
+
+export type RecordTransferResult =
+    | { status: 'posted'; transaction: Transaction; pending_transaction: null }
+    | { status: 'awaiting_confirmation'; transaction: null; pending_transaction: PendingTransaction };
 
 export interface SettlementPeriod {
     period_start: string;
@@ -192,6 +213,9 @@ export interface SettlementPreview {
 export interface PendingTransaction {
     id: number;
     ledger_id: number;
+    kind?: 'expense' | 'transfer';
+    /** For a transfer: the member who must confirm it. */
+    recipient_user_id?: number | null;
     proposed_by_user_id: number;
     proposed_by_user_name?: string;
     payer_account_id: number | null;

@@ -13,6 +13,7 @@ export async function createLedger(payload: {
     settlement_cutoff_day?: number;
     settlement_timezone?: string;
     settlement_auto_execute_enabled?: boolean;
+    transfers_require_confirmation?: boolean;
 }): Promise<Ledger> {
     const { data } = await client.post<{ data: Ledger }>('/ledgers', payload);
     return data.data;
@@ -27,6 +28,7 @@ export async function updateLedgerSettings(
         settlement_timezone?: string;
         settlement_cutoff_time?: string;
         settlement_auto_execute_enabled?: boolean;
+        transfers_require_confirmation?: boolean;
     }
 ): Promise<Ledger> {
     const { data } = await client.put<{ data: Ledger }>(`/ledgers/${ledgerId}/settings`, payload);

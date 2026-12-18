@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PendingTransactionKind;
 use App\Models\PendingTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,6 +20,12 @@ class PendingTransactionResource extends JsonResource
         return [
             'id' => $this->id,
             'ledger_id' => $this->ledger_id,
+            'kind' => $this->kind,
+            // For a transfer, the member who must confirm it.
+            'recipient_user_id' => $this->when(
+                $this->kind === PendingTransactionKind::Transfer,
+                fn () => $this->destinationAccount?->owner_id,
+            ),
             'proposed_by_user_id' => $this->user_id,
             'proposed_by_user_name' => $this->whenLoaded('proposer', fn () => $this->proposer->name),
             'payer_account_id' => $this->payer_account_id,

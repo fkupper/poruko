@@ -34,6 +34,7 @@ const automationSchema = z.object({
     settlement_timezone: z.string().min(1, 'Timezone is required'),
     settlement_cutoff_day: z.number().int().min(1).max(31),
     settlement_auto_execute_enabled: z.boolean(),
+    transfers_require_confirmation: z.boolean(),
     ack: z.boolean().optional(),
     default_payment_account_id: z.number().nullable().optional(),
     default_expense_account_id: z.number().nullable().optional(),
@@ -50,6 +51,7 @@ const FORM_API_FIELDS = [
     'settlement_timezone',
     'settlement_cutoff_day',
     'settlement_auto_execute_enabled',
+    'transfers_require_confirmation',
     'default_payment_account_id',
     'default_expense_account_id',
 ] as const satisfies ReadonlyArray<keyof AutomationFormValues>;
@@ -123,6 +125,7 @@ export default function SettingsPage() {
             settlement_timezone: 'UTC',
             settlement_cutoff_day: 1, // Default to 1st of the month
             settlement_auto_execute_enabled: false,
+            transfers_require_confirmation: true,
             ack: false,
             default_payment_account_id: null,
             default_expense_account_id: null,
@@ -138,6 +141,7 @@ export default function SettingsPage() {
                 settlement_timezone: activeLedger.settlement_timezone || 'UTC',
                 settlement_cutoff_day: activeLedger.settlement_cutoff_day || 1, // Fallback to 1st
                 settlement_auto_execute_enabled: activeLedger.settlement_auto_execute_enabled || false,
+                transfers_require_confirmation: activeLedger.transfers_require_confirmation ?? true,
                 ack: activeLedger.settlement_auto_execute_enabled || false,
                 default_payment_account_id: activeLedger.my_preferences?.default_payment_account_id ?? null,
                 default_expense_account_id: activeLedger.my_preferences?.default_expense_account_id ?? null,
@@ -164,6 +168,7 @@ export default function SettingsPage() {
                 settlement_timezone: values.settlement_timezone,
                 settlement_cutoff_day: values.settlement_cutoff_day,
                 settlement_auto_execute_enabled: values.settlement_auto_execute_enabled,
+                transfers_require_confirmation: values.transfers_require_confirmation,
             });
         },
         onSuccess: () => {
@@ -505,7 +510,30 @@ export default function SettingsPage() {
                                 />
                             )}
                         </div>
-                        
+
+                        <Controller
+                            control={form.control}
+                            name="transfers_require_confirmation"
+                            render={({ field }) => (
+                                <Field orientation="horizontal" className="items-start gap-3 cursor-pointer">
+                                    <Checkbox
+                                        id="transfers_require_confirmation"
+                                        checked={field.value}
+                                        onCheckedChange={(checked) => field.onChange(checked === true)}
+                                        className="mt-1"
+                                    />
+                                    <label htmlFor="transfers_require_confirmation" className="cursor-pointer">
+                                        <div className="text-sm font-semibold text-primary">
+                                            Recipients confirm transfers
+                                        </div>
+                                        <div className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                                            A transfer recorded into another member&apos;s personal account only counts once
+                                            that member confirms they received it. Transfers into the pool count right away.
+                                        </div>
+                                    </label>
+                                </Field>
+                            )}
+                        />
                 </CardContent>
             </Card>
         </form>
