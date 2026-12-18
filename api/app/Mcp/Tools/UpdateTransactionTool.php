@@ -6,7 +6,6 @@ use App\Enums\McpOperation;
 use App\Enums\TransactionType;
 use App\Http\Resources\TransactionResource;
 use App\Mcp\Support\PorukoTool;
-use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\Transaction;
 use App\Models\User;
@@ -68,10 +67,7 @@ class UpdateTransactionTool extends PorukoTool
         $accountAuthorization = app(ActorAccountAuthorizationService::class);
         $accountAuthorization->assertMayActOnExistingPayer($user, $transaction->payerAccount);
 
-        $payer = Account::query()
-            ->where('ledger_id', $ledger->id)
-            ->findOrFail((int) $validated['payer_account_id']);
-        $accountAuthorization->assertMayUsePayerAccount($user, $payer);
+        $accountAuthorization->payerAccountFor($user, $ledger, (int) $validated['payer_account_id']);
 
         $updated = app(UpdateTransactionAction::class)->execute(
             $transaction,

@@ -7,6 +7,7 @@ use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
 use App\Models\User;
+use App\Modules\Ledger\Queries\RecurringTransactionIndexQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -43,20 +44,10 @@ class ListRecurringBlueprintsTool extends PorukoTool
             abort(403, 'You cannot view recurring blueprints.');
         }
 
-        $status = (string) $request->get('status', 'active');
-        $query = RecurringTransaction::query()
-            ->forLedger($ledger->id)
-            ->with(['payerAccount', 'destinationAccount'])
-            ->orderByDesc('valid_from');
-
-        if ($status === 'all') {
-            $query->withTrashed();
-        } else {
-            $query->active();
-        }
+        $status = $request->get('status', 'active') === 'all' ? 'all' : RecurringTransaction::STATUS_ACTIVE;
 
         return [
-            'data' => $this->resourceCollection($query->get()),
+            'data' => $this->resourceCollection(app(RecurringTransactionIndexQuery::class)->execute($ledger, $status)),
         ];
     }
 }

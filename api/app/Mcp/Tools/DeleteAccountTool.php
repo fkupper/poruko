@@ -2,7 +2,6 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\DeleteAccountResult;
 use App\Enums\McpOperation;
 use App\Mcp\Support\PorukoTool;
 use App\Models\Account;
@@ -57,22 +56,15 @@ class DeleteAccountTool extends PorukoTool
 
         app(ActorAccountAuthorizationService::class)->assertMayMutateAccount($user, $account);
 
-        $result = app(DeleteAccountAction::class)->execute($account);
+        $message = app(DeleteAccountAction::class)->execute($account)->failureMessage();
 
-        return match ($result) {
-            DeleteAccountResult::Deleted => [
-                'deleted' => true,
-                'id' => (int) $validated['account_id'],
-            ],
-            DeleteAccountResult::MainPersonalAccount => throw new InvalidLedgerPostingException(
-                'Cannot delete your main personal account.',
-            ),
-            DeleteAccountResult::LastPersonalAccount => throw new InvalidLedgerPostingException(
-                'Cannot delete your last personal account.',
-            ),
-            DeleteAccountResult::AttachedToProcess => throw new InvalidLedgerPostingException(
-                'Account cannot be deleted because it is attached to an active process.',
-            ),
-        };
+        if ($message !== null) {
+            throw new InvalidLedgerPostingException($message);
+        }
+
+        return [
+            'deleted' => true,
+            'id' => (int) $validated['account_id'],
+        ];
     }
 }

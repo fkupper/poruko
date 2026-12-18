@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Enums\McpOperation;
 use App\Http\Resources\RecurringTransactionResource;
 use App\Mcp\Support\PorukoTool;
-use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
 use App\Models\User;
@@ -69,10 +68,7 @@ class UpdateRecurringBlueprintTool extends PorukoTool
         $accountAuthorization->assertMayActOnExistingPayer($user, $blueprint->payerAccount);
 
         if (isset($validated['payer_account_id'])) {
-            $payer = Account::query()
-                ->where('ledger_id', $ledger->id)
-                ->findOrFail((int) $validated['payer_account_id']);
-            $accountAuthorization->assertMayUsePayerAccount($user, $payer);
+            $accountAuthorization->payerAccountFor($user, $ledger, (int) $validated['payer_account_id']);
         }
 
         unset($validated['blueprint_id']);

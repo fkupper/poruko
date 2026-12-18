@@ -5,7 +5,6 @@ namespace App\Modules\Mcp\Actions;
 use App\Enums\McpPostMode;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionType;
-use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\LedgerUser;
 use App\Models\PendingTransaction;
@@ -31,8 +30,7 @@ final readonly class SubmitMcpTransactionAction
      */
     public function execute(User $actor, Ledger $ledger, LedgerUser $settings, array $payload, bool $forceQueue = false): array
     {
-        $payer = Account::query()->findOrFail((int) $payload['payer_account_id']);
-        $this->accountAuthorization->assertMayUsePayerAccount($actor, $payer);
+        $this->accountAuthorization->payerAccountFor($actor, $ledger, (int) $payload['payer_account_id']);
 
         $queue = $forceQueue || $settings->mcp_post_mode === McpPostMode::ApprovalQueue;
 

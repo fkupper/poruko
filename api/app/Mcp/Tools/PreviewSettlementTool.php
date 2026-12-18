@@ -6,9 +6,7 @@ use App\Enums\McpOperation;
 use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\User;
-use App\Modules\Ledger\Actions\PreviewSettlementAction;
-use App\Modules\Ledger\Services\SettlementCycleService;
-use App\Modules\Ledger\Services\SettlementSafetyGateService;
+use App\Modules\Ledger\Queries\SettlementPreviewQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -45,23 +43,10 @@ class PreviewSettlementTool extends PorukoTool
             'date' => ['nullable', 'date'],
         ]);
 
-        $cycleService = app(SettlementCycleService::class);
         $date = $validated['date'] ?? null;
-        $period = $date === null
-            ? $cycleService->resolveNextPendingPeriod($ledger)
-            : $cycleService->resolvePeriodForDate($ledger, (string) $date);
-
-        $preview = app(PreviewSettlementAction::class)->executeForPeriod($ledger, $period);
-        $gate = app(SettlementSafetyGateService::class)->evaluate($ledger, $preview);
 
         return [
-            'data' => [
-                ...$preview,
-                'safety_gate' => [
-                    'auto_allowed' => $gate['auto_allowed'],
-                    'reason' => $gate['reason'],
-                ],
-            ],
+            'data' => app(SettlementPreviewQuery::class)->execute($ledger, $date === null ? null : (string) $date),
         ];
     }
 }

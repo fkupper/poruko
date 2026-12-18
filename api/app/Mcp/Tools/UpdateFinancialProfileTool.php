@@ -9,6 +9,7 @@ use App\Models\FinancialProfile;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Services\FinancialProfileService;
+use App\Modules\Ledger\Validation\FinancialProfileRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -44,14 +45,7 @@ class UpdateFinancialProfileTool extends PorukoTool
             abort(403, 'You can only update your own financial profile.');
         }
 
-        $validated = $request->validate([
-            'incomes' => ['required', 'array', 'min:1'],
-            'incomes.*.description' => ['required', 'string', 'max:255'],
-            'incomes.*.amount' => ['required', 'integer', 'min:0'],
-            'deductions' => ['present', 'array'],
-            'deductions.*.description' => ['required', 'string', 'max:255'],
-            'deductions.*.amount' => ['required', 'integer', 'min:0'],
-        ]);
+        $validated = $request->validate(FinancialProfileRules::update());
 
         $profile = app(FinancialProfileService::class)->upsertActive(
             $ledger,

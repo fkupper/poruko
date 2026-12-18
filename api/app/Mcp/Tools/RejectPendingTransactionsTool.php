@@ -8,6 +8,7 @@ use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\RejectPendingTransactionsAction;
+use App\Modules\Ledger\Validation\PendingTransactionReviewRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -41,11 +42,7 @@ class RejectPendingTransactionsTool extends PorukoTool
     {
         assert($ledger instanceof Ledger);
 
-        $validated = $request->validate([
-            'pending_transaction_ids' => ['required', 'array', 'min:1'],
-            'pending_transaction_ids.*' => ['integer'],
-            'reason' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validate(PendingTransactionReviewRules::batch($ledger));
 
         /** @var list<int> $ids */
         $ids = array_map('intval', $validated['pending_transaction_ids']);

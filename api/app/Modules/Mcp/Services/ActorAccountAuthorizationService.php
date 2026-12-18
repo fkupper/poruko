@@ -4,6 +4,7 @@ namespace App\Modules\Mcp\Services;
 
 use App\Enums\AccountType;
 use App\Models\Account;
+use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Data\CreateAccountData;
 use App\Modules\Mcp\Exceptions\McpAuthorizationException;
@@ -12,17 +13,25 @@ final class ActorAccountAuthorizationService
 {
     public function assertMayUsePayerAccount(User $actor, Account $payer): void
     {
-        if ($payer->type === AccountType::PoolAsset) {
-            return;
+        if (!self::isOwnOrPool($actor, $payer)) {
+            throw new McpAuthorizationException(
+                'You can only spend from your own personal account or a shared pool account.',
+            );
         }
+    }
 
-        if ($payer->type === AccountType::UserFunding && $payer->owner_id === $actor->id) {
-            return;
-        }
+    /**
+     * Loads a payer account of the space and checks the actor may spend from it.
+     */
+    public function payerAccountFor(User $actor, Ledger $ledger, int $accountId): Account
+    {
+        $payer = Account::query()
+            ->where('ledger_id', $ledger->id)
+            ->findOrFail($accountId);
 
-        throw new McpAuthorizationException(
-            'You can only spend from your own personal account or a shared pool account.',
-        );
+        $this->assertMayUsePayerAccount($actor, $payer);
+
+        return $payer;
     }
 
     /**
@@ -33,13 +42,7 @@ final class ActorAccountAuthorizationService
      */
     public function assertMayActOnExistingPayer(User $actor, ?Account $payer): void
     {
-        if (
-            $payer instanceof Account
-            && (
-                $payer->type === AccountType::PoolAsset
-                || ($payer->type === AccountType::UserFunding && $payer->owner_id === $actor->id)
-            )
-        ) {
+        if ($payer instanceof Account && self::isOwnOrPool($actor, $payer)) {
             return;
         }
 
@@ -72,5 +75,11 @@ final class ActorAccountAuthorizationService
                 'You cannot create a personal account for another member.',
             );
         }
+    }
+
+    private static function isOwnOrPool(User $actor, Account $payer): bool
+    {
+        return $payer->type === AccountType::PoolAsset
+            || ($payer->type === AccountType::UserFunding && $payer->owner_id === $actor->id);
     }
 }

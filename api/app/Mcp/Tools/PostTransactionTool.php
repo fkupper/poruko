@@ -60,6 +60,7 @@ class PostTransactionTool extends PorukoTool
             $ledger,
             $settings,
             [...$validated, 'tool' => $this->name()],
+            forceQueue: $this->alwaysQueue(),
         );
 
         $pending = $result['pending_transaction'] ?? null;
@@ -83,6 +84,14 @@ class PostTransactionTool extends PorukoTool
         throw new InvalidLedgerPostingException(
             'The transaction could not be submitted.',
         );
+    }
+
+    /**
+     * Whether this tool always creates a pending proposal, ignoring the space's post mode.
+     */
+    protected function alwaysQueue(): bool
+    {
+        return false;
     }
 
     /**
