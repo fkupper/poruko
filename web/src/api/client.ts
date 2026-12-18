@@ -2,13 +2,25 @@ import axios from 'axios';
 
 import { useAuthStore } from '@/stores/authStore';
 
+/**
+ * Signed-in requests use Laravel's HttpOnly session cookie (Sanctum SPA auth), so no
+ * credential is ever readable from JavaScript. Axios sends the XSRF-TOKEN cookie back as
+ * the X-XSRF-TOKEN header for CSRF protection.
+ */
 const client = axios.create({
     baseURL: '/api',
+    withCredentials: true,
+    withXSRFToken: true,
     headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
     },
 });
+
+/** Fetches a fresh CSRF cookie. Call before signing in, registering or after a 419. */
+export async function ensureCsrfCookie(): Promise<void> {
+    await axios.get('/sanctum/csrf-cookie', { withCredentials: true });
+}
 
 function getErrorMessage(error: unknown): string | undefined {
     if (!axios.isAxiosError(error)) return undefined;
@@ -19,19 +31,19 @@ function getErrorMessage(error: unknown): string | undefined {
     return undefined;
 }
 
-client.interceptors.request.use((config) => {
-    const { token, pendingTwoFactorToken } = useAuthStore.getState();
-    const authToken = token ?? pendingTwoFactorToken;
-    if (authToken) {
-        config.headers.Authorization = `Bearer ${authToken}`;
-    }
-    return config;
-});
-
 client.interceptors.response.use(
     (response) => response,
-    (error: unknown) => {
+    async (error: unknown) => {
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+
+        // 419: the CSRF token or session expired. Refresh the CSRF cookie and retry once.
+        const config = axios.isAxiosError(error) ? (error.config as (typeof error.config & { _csrfRetried?: boolean }) | undefined) : undefined;
+        if (status === 419 && config && !config._csrfRetried) {
+            config._csrfRetried = true;
+            await ensureCsrfCookie();
+            return client.request(config);
+        }
+
         const url = axios.isAxiosError(error) ? (error.config?.url ?? '') : '';
 
         // Only redirect on 401 for authenticated requests, not for login/register attempts.

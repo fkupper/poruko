@@ -31,7 +31,6 @@ type FormValues = z.infer<typeof schema>;
 export default function LoginPage() {
     const navigate = useNavigate();
     const setAuth = useAuthStore((s) => s.setAuth);
-    const setPendingTwoFactorToken = useAuthStore((s) => s.setPendingTwoFactorToken);
     const [requiresTwoFactor, setRequiresTwoFactor] = React.useState(false);
     const [twoFactorCode, setTwoFactorCode] = React.useState('');
     const [useRecoveryCode, setUseRecoveryCode] = React.useState(false);
@@ -51,20 +50,18 @@ export default function LoginPage() {
         setRequiresTwoFactor(false);
         setTwoFactorCode('');
         setUseRecoveryCode(false);
-        setPendingTwoFactorToken(null);
         clearErrors('root');
-    }, [clearErrors, setPendingTwoFactorToken]);
+    }, [clearErrors]);
 
     const mutation = useMutation({
         mutationFn: login,
         onSuccess: (data) => {
             if (data.two_factor) {
-                // Keep challenge UI on /login — do not promote limited token to full session
-                setPendingTwoFactorToken(data.token);
+                // Password accepted; the server signs in only after the code is verified.
                 setRequiresTwoFactor(true);
                 return;
             }
-            setAuth(data.user, data.token);
+            setAuth(data.user);
             navigate('/');
         },
         onError: (error: AxiosError<ApiError>) => {
@@ -80,8 +77,8 @@ export default function LoginPage() {
                 : { code: twoFactorCode };
             return challengeTwoFactor(payload);
         },
-        onSuccess: ({ user, token }) => {
-            setAuth(user, token);
+        onSuccess: ({ user }) => {
+            setAuth(user);
             navigate('/');
         },
         onError: (error: AxiosError<ApiError>) => {

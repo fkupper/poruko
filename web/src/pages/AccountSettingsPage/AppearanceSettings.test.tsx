@@ -45,8 +45,7 @@ describe('AppearanceSettings', () => {
                 theme: 'poruko',
                 color_mode: 'system',
             },
-            token: 'test-token',
-            pendingTwoFactorToken: null,
+            authenticated: true,
             authStatus: 'ready',
         });
         updateAppearanceMock.mockResolvedValue({

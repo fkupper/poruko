@@ -15,8 +15,7 @@ export async function persistAppearance(theme: ThemeId, colorMode: ColorMode): P
 
     useThemeStore.getState().setAppearance({ theme, colorMode });
 
-    const token = useAuthStore.getState().token;
-    if (!token) {
+    if (!useAuthStore.getState().authenticated) {
         return;
     }
 

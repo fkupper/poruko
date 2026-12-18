@@ -10,14 +10,15 @@ export type AuthStatus = 'anonymous' | 'hydrating' | 'ready';
 
 interface AuthState {
     user: User | null;
-    token: string | null;
-    /** Temporary token issued when login requires 2FA. Not persisted. */
-    pendingTwoFactorToken: string | null;
+    /**
+     * Whether this browser has a signed-in session. The session itself is an HttpOnly
+     * cookie that scripts cannot read; this flag only says whether to restore it on reload.
+     */
+    authenticated: boolean;
     /** Session readiness for gating the protected shell after reload. */
     authStatus: AuthStatus;
-    setAuth: (user: User, token: string) => void;
+    setAuth: (user: User) => void;
     setUser: (user: User) => void;
-    setPendingTwoFactorToken: (token: string | null) => void;
     setAuthStatus: (status: AuthStatus) => void;
     logout: () => void;
 }
@@ -36,32 +37,30 @@ export const useAuthStore = create<AuthState>()(
     persist(
         (set) => ({
             user: null,
-            token: null,
-            pendingTwoFactorToken: null,
+            authenticated: false,
             authStatus: 'anonymous',
-            setAuth: (user, token) => {
+            setAuth: (user) => {
                 clearLedgerSession();
-                set({ user, token, pendingTwoFactorToken: null, authStatus: 'ready' });
+                set({ user, authenticated: true, authStatus: 'ready' });
                 useThemeStore.getState().hydrateFromUser(user);
             },
             setUser: (user) => {
                 set({ user, authStatus: 'ready' });
                 useThemeStore.getState().hydrateFromUser(user);
             },
-            setPendingTwoFactorToken: (token) => set({ pendingTwoFactorToken: token }),
             setAuthStatus: (status) => set({ authStatus: status }),
             logout: () => {
                 clearLedgerSession();
-                set({ user: null, token: null, pendingTwoFactorToken: null, authStatus: 'anonymous' });
+                set({ user: null, authenticated: false, authStatus: 'anonymous' });
             },
         }),
         {
             name: 'poruko-auth',
-            // Only persist the full session token; pending 2FA token must not survive reloads
-            partialize: (state) => ({ token: state.token }),
+            // Only a flag is persisted: no credential ever goes to localStorage.
+            partialize: (state) => ({ authenticated: state.authenticated }),
             onRehydrateStorage: () => (state) => {
-                // After persist rehydrate: if token exists, mark hydrating until /auth/me completes
-                if (state?.token) {
+                // After persist rehydrate: if signed in, mark hydrating until /auth/me completes
+                if (state?.authenticated) {
                     state.authStatus = 'hydrating';
                 } else if (state) {
                     state.authStatus = 'anonymous';

@@ -71,7 +71,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('two-factor', function (Request $request): Limit {
-            $key = $request->user()?->getAuthIdentifier() ?? $request->ip();
+            $pending = $request->hasSession() ? $request->session()->get('login.id') : null;
+            $key = $pending ?? $request->ip();
 
             return Limit::perMinute(5)->by((string) $key);
         });
