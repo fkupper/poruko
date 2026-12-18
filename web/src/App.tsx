@@ -27,14 +27,14 @@ import { SpaceGuard } from '@/routes/SpaceGuard';
 
 /**
  * Redirects to /login when the user is not authenticated.
- * Only a full session `token` counts — pending 2FA alone must stay on /login.
- * While a persisted token is being hydrated via /auth/me, show a spinner.
+ * Only a completed sign-in counts — a pending 2FA challenge stays on /login.
+ * While a persisted session is being restored via /auth/me, show a spinner.
  */
 function ProtectedRoute() {
-    const token = useAuthStore((s) => s.token);
+    const authenticated = useAuthStore((s) => s.authenticated);
     const authStatus = useAuthStore((s) => s.authStatus);
 
-    if (!token) return <Navigate to="/login" replace />;
+    if (!authenticated) return <Navigate to="/login" replace />;
 
     if (authStatus === 'hydrating') {
         return (
@@ -52,26 +52,24 @@ function ProtectedRoute() {
 
 /**
  * Redirects authenticated users away from public-only routes (login, register).
- * Only a full session `token` counts — pending 2FA alone must stay on /login.
+ * Only a completed sign-in counts — a pending 2FA challenge stays on /login.
  */
 function PublicOnlyRoute() {
-    const token = useAuthStore((s) => s.token);
-    if (token) return <Navigate to="/" replace />;
+    const authenticated = useAuthStore((s) => s.authenticated);
+    if (authenticated) return <Navigate to="/" replace />;
     return <Outlet />;
 }
 
 /**
- * Runs once on mount to hydrate the user from the persisted token.
- * The 401 interceptor in api/client.ts handles invalid/expired tokens.
- * Intentionally ignores pendingTwoFactorToken so /auth/me is never called mid-challenge.
+ * Runs once on mount to restore the user from the session cookie.
+ * Never runs mid-challenge: a pending 2FA login is not marked as authenticated.
  */
 function AuthHydration() {
     const setUser = useAuthStore((s) => s.setUser);
     const setAuthStatus = useAuthStore((s) => s.setAuthStatus);
 
     useEffect(() => {
-        const token = useAuthStore.getState().token;
-        if (!token) {
+        if (!useAuthStore.getState().authenticated) {
             setAuthStatus('anonymous');
             return;
         }
@@ -79,10 +77,15 @@ function AuthHydration() {
         setAuthStatus('hydrating');
         me()
             .then(({ user }) => setUser(user))
-            .catch(() => {
-                // Handled by the 401 interceptor in api/client.ts
-                // If not 401, still unblock shell with anonymous-ready failure path
-                if (useAuthStore.getState().token) {
+            .catch((error: unknown) => {
+                const status = (error as { response?: { status?: number } }).response?.status;
+                if (status === 401) {
+                    // The session cookie expired or was revoked.
+                    useAuthStore.getState().logout();
+                    return;
+                }
+                // Other failures: unblock the shell; later requests surface the error.
+                if (useAuthStore.getState().authenticated) {
                     setAuthStatus('ready');
                 }
             });

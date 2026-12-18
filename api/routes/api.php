@@ -27,7 +27,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])
     ->name('auth.login');
 
 Route::post('/auth/two-factor-challenge', [AuthController::class, 'challenge'])
-    ->middleware(['auth:sanctum', 'ability:issue-2fa', 'throttle:two-factor'])
+    ->middleware('throttle:two-factor')
     ->name('auth.two-factor-challenge');
 
 Route::post('/invitations/accept', [App\Http\Controllers\Api\InvitationController::class, 'accept'])

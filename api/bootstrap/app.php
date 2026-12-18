@@ -31,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         }
 
+        // The web app signs in with an HttpOnly session cookie (Sanctum SPA auth) instead of
+        // a bearer token in localStorage. Requests from other origins still use bearer tokens.
+        $middleware->statefulApi();
+
         $middleware->alias([
             'abilities' => Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
             'ability' => Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,

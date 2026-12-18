@@ -11,6 +11,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Modules\Auth\Actions\LoginUserAction;
 use App\Modules\Auth\Actions\RegisterUserAction;
+use App\Modules\Auth\Services\WebSessionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
@@ -18,20 +19,24 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
-    public function register(RegisterRequest $request, RegisterUserAction $action): JsonResponse
+    public function register(RegisterRequest $request, RegisterUserAction $action, WebSessionService $session): JsonResponse
     {
+        $session->requireWebApp($request);
+
         /** @var array{name: string, email: string, password: string} $data */
         $data = $request->validated();
-        $result = $action->execute($data);
+        $user = $action->execute($data);
+        $session->login($request, $user);
 
         return response()->json([
-            'user' => UserResource::make($result['user']),
-            'token' => $result['token'],
+            'user' => UserResource::make($user),
         ], Response::HTTP_CREATED);
     }
 
-    public function login(LoginRequest $request, LoginUserAction $action): JsonResponse
+    public function login(LoginRequest $request, LoginUserAction $action, WebSessionService $session): JsonResponse
     {
+        $session->requireWebApp($request);
+
         /** @var array{email: string, password: string} $credentials */
         $credentials = $request->validated();
         $result = $action->execute($credentials);
@@ -42,17 +47,32 @@ class AuthController extends Controller
             ], Response::HTTP_UNAUTHORIZED);
         }
 
+        if ($result['two_factor']) {
+            // Password is right, but the user is not signed in until the code is verified.
+            $session->startTwoFactor($request, $result['user']);
+
+            return response()->json([
+                'two_factor' => true,
+            ]);
+        }
+
+        $session->login($request, $result['user']);
+
         return response()->json([
             'user' => UserResource::make($result['user']),
-            'token' => $result['token'],
-            'two_factor' => $result['two_factor'] ?? false,
+            'two_factor' => false,
         ]);
     }
 
-    public function challenge(TwoFactorChallengeRequest $request): JsonResponse
+    public function challenge(TwoFactorChallengeRequest $request, WebSessionService $session): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $session->pendingTwoFactorUser($request);
+
+        if (!$user instanceof User) {
+            return response()->json([
+                'message' => 'Your sign-in has expired. Please sign in again.',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
 
         $valid = false;
 
@@ -87,13 +107,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'The provided two factor authentication code was invalid.'], 422);
         }
 
-        $user->currentAccessToken()->delete();
-
-        $token = $user->createToken('api-token', ['*'])->plainTextToken;
+        $session->login($request, $user);
 
         return response()->json([
             'user' => UserResource::make($user),
-            'token' => $token,
         ]);
     }
 
@@ -119,16 +136,9 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, WebSessionService $session): JsonResponse
     {
-        $user = $request->user();
-        $currentToken = $user?->currentAccessToken();
-
-        if ($currentToken !== null) {
-            $currentToken->delete();
-        } else {
-            $user?->tokens()->delete();
-        }
+        $session->logout($request);
 
         return response()->json([
             'message' => 'Logged out successfully.',

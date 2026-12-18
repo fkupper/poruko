@@ -50,7 +50,6 @@ const successResponse: AuthResponse = {
         theme: 'poruko',
         color_mode: 'system',
     },
-    token: 'test-token',
 };
 
 describe('LoginPage', () => {
@@ -58,7 +57,7 @@ describe('LoginPage', () => {
         loginMock.mockReset();
         challengeTwoFactorMock.mockReset();
         localStorage.clear();
-        useAuthStore.setState({ user: null, token: null, pendingTwoFactorToken: null, authStatus: 'anonymous' });
+        useAuthStore.setState({ user: null, authenticated: false, authStatus: 'anonymous' });
     });
 
     afterEach(() => {
@@ -66,7 +65,7 @@ describe('LoginPage', () => {
         loginMock.mockReset();
         challengeTwoFactorMock.mockReset();
         localStorage.clear();
-        useAuthStore.setState({ user: null, token: null, pendingTwoFactorToken: null, authStatus: 'anonymous' });
+        useAuthStore.setState({ user: null, authenticated: false, authStatus: 'anonymous' });
     });
 
     it('renders sign-in copy and register link', () => {
@@ -107,7 +106,7 @@ describe('LoginPage', () => {
 
     it('submits credentials, stores auth, and navigates home on success', async () => {
         const user = userEvent.setup();
-        loginMock.mockResolvedValueOnce(successResponse);
+        loginMock.mockResolvedValueOnce({ ...successResponse, two_factor: false });
 
         renderLoginPage();
 
@@ -126,8 +125,9 @@ describe('LoginPage', () => {
             expect(screen.getByText('Logged-in home')).toBeInTheDocument();
         });
 
-        expect(useAuthStore.getState().token).toBe('test-token');
+        expect(useAuthStore.getState().authenticated).toBe(true);
         expect(useAuthStore.getState().user).toEqual(successResponse.user);
+        expect(JSON.stringify(localStorage)).not.toMatch(/token/i);
     });
 
     it('shows the API error message when login fails with a message', async () => {
@@ -182,13 +182,9 @@ describe('LoginPage', () => {
         });
     });
 
-    it('keeps user on login and stores pending 2FA token when two_factor is required', async () => {
+    it('keeps user on login and signed out when two_factor is required', async () => {
         const user = userEvent.setup();
-        loginMock.mockResolvedValueOnce({
-            user: successResponse.user,
-            token: 'issue-2fa-token',
-            two_factor: true,
-        });
+        loginMock.mockResolvedValueOnce({ two_factor: true });
 
         renderLoginPage();
 
@@ -198,22 +194,14 @@ describe('LoginPage', () => {
 
         expect(await screen.findByText('Two-Factor Authentication')).toBeInTheDocument();
         expect(screen.queryByText('Logged-in home')).not.toBeInTheDocument();
-        expect(useAuthStore.getState().token).toBeNull();
-        expect(useAuthStore.getState().pendingTwoFactorToken).toBe('issue-2fa-token');
+        expect(useAuthStore.getState().authenticated).toBe(false);
         expect(useAuthStore.getState().user).toBeNull();
     });
 
-    it('calls setAuth with full token after a successful 2FA challenge', async () => {
+    it('signs in after a successful 2FA challenge', async () => {
         const user = userEvent.setup();
-        loginMock.mockResolvedValueOnce({
-            user: successResponse.user,
-            token: 'issue-2fa-token',
-            two_factor: true,
-        });
-        challengeTwoFactorMock.mockResolvedValueOnce({
-            user: successResponse.user,
-            token: 'full-session-token',
-        });
+        loginMock.mockResolvedValueOnce({ two_factor: true });
+        challengeTwoFactorMock.mockResolvedValueOnce({ user: successResponse.user });
 
         renderLoginPage();
 
@@ -234,8 +222,7 @@ describe('LoginPage', () => {
             expect(screen.getByText('Logged-in home')).toBeInTheDocument();
         });
 
-        expect(useAuthStore.getState().token).toBe('full-session-token');
+        expect(useAuthStore.getState().authenticated).toBe(true);
         expect(useAuthStore.getState().user).toEqual(successResponse.user);
-        expect(useAuthStore.getState().pendingTwoFactorToken).toBeNull();
     });
 });

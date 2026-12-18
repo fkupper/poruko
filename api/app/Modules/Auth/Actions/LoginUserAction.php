@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Hash;
 final readonly class LoginUserAction
 {
     /**
+     * Checks the credentials. Signing in is up to the caller (see WebSessionService).
+     *
      * @param array{email:string, password:string} $credentials
-     * @return array{user: User, token: string}|null
+     * @return array{user: User, two_factor: bool}|null
      */
     public function execute(array $credentials): ?array
     {
@@ -19,22 +21,9 @@ final readonly class LoginUserAction
             return null;
         }
 
-        if ($user->two_factor_secret) {
-            $token = $user->createToken('2fa-token', ['issue-2fa'])->plainTextToken;
-
-            return [
-                'user' => $user,
-                'token' => $token,
-                'two_factor' => true,
-            ];
-        }
-
-        $token = $user->createToken('api-token', ['*'])->plainTextToken;
-
         return [
             'user' => $user,
-            'token' => $token,
-            'two_factor' => false,
+            'two_factor' => (bool) $user->two_factor_secret,
         ];
     }
 }
