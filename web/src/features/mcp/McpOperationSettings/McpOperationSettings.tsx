@@ -17,6 +17,7 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from '@/compo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { McpKeysCard } from '@/features/mcp/McpKeysCard/McpKeysCard';
+import { getModelContext } from '@/features/mcp/webmcp/getModelContext';
 import { useLedgerStore } from '@/stores/ledgerStore';
 
 const mcpSchema = z.object({
@@ -71,6 +72,7 @@ function applyApiErrors(error: unknown, setError: UseFormSetError<McpFormValues>
 export function McpOperationSettings() {
     const queryClient = useQueryClient();
     const activeLedgerId = useLedgerStore((state) => state.activeLedgerId);
+    const webMcpSupported = React.useMemo(() => getModelContext() !== null, []);
     const [saveSuccess, setSaveSuccess] = React.useState(false);
 
     const { data: settings, isLoading } = useQuery({
@@ -243,7 +245,7 @@ export function McpOperationSettings() {
                 <CardHeader className="border-b">
                     <CardTitle>Destructive operations</CardTitle>
                     <CardDescription>
-                        Deletes, settlement confirmation, and pending approve/reject require an explicit acknowledgement.
+                        Deletes, settlement confirmation, and rejecting proposals require an explicit acknowledgement.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -303,6 +305,14 @@ export function McpOperationSettings() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
+                    <p className="text-sm text-muted-foreground">
+                        Browser agents (WebMCP) can read this space and propose transactions while you have Poruko open, following
+                        these same settings. They never post directly, approve, delete or change settings. WebMCP is{' '}
+                        <span className="font-medium text-foreground">
+                            {webMcpSupported ? 'available in this browser' : 'not available in this browser'}
+                        </span>
+                        .
+                    </p>
                     <p className="text-sm text-muted-foreground">
                         Action logs are observability only and never replace the pending approval queue.
                     </p>
