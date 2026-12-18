@@ -11,8 +11,8 @@ use App\Models\RecurringTransaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\UpdateRecurringTransactionAction;
 use App\Modules\Ledger\Data\UpdateRecurringTransactionData;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use App\Modules\Mcp\Services\ActorAccountAuthorizationService;
-use App\Modules\Mcp\Validation\McpLedgerRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -53,7 +53,7 @@ class UpdateRecurringBlueprintTool extends PorukoTool
 
         $validated = $request->validate([
             'blueprint_id' => ['required', 'integer'],
-            ...McpLedgerRules::recurring($ledger, partial: true),
+            ...LedgerTransactionRules::recurring($ledger, partial: true),
         ]);
 
         $blueprint = RecurringTransaction::query()

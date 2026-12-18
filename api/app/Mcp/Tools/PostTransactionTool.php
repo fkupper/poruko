@@ -12,9 +12,9 @@ use App\Models\PendingTransaction;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use App\Modules\Mcp\Actions\SubmitMcpTransactionAction;
 use App\Modules\Mcp\Services\McpCapabilityService;
-use App\Modules\Mcp\Validation\McpLedgerRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -90,6 +90,6 @@ class PostTransactionTool extends PorukoTool
      */
     protected function validatedTransactionPayload(Request $request, Ledger $ledger): array
     {
-        return $request->validate(McpLedgerRules::transaction($ledger, $request->get('split_rule')));
+        return $request->validate(LedgerTransactionRules::transaction($ledger, $request->get('split_rule')));
     }
 }

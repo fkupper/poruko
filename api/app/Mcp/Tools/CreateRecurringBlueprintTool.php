@@ -11,8 +11,8 @@ use App\Models\RecurringTransaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\CreateRecurringTransactionAction;
 use App\Modules\Ledger\Data\CreateRecurringTransactionData;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use App\Modules\Mcp\Services\ActorAccountAuthorizationService;
-use App\Modules\Mcp\Validation\McpLedgerRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -54,7 +54,7 @@ class CreateRecurringBlueprintTool extends PorukoTool
             abort(403, 'You cannot create recurring blueprints.');
         }
 
-        $validated = $request->validate(McpLedgerRules::recurring($ledger, partial: false));
+        $validated = $request->validate(LedgerTransactionRules::recurring($ledger, partial: false));
 
         $payer = Account::query()
             ->where('ledger_id', $ledger->id)

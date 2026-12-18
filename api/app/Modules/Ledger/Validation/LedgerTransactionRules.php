@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Mcp\Validation;
+namespace App\Modules\Ledger\Validation;
 
 use App\Enums\AccountType;
 use App\Enums\RecurringFrequency;
@@ -11,14 +11,12 @@ use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Exists;
 
 /**
- * Validation rules for MCP tool input.
+ * Space-scoped validation rules for transactions and recurring blueprints.
  *
- * MCP tools do not go through the REST FormRequests, so they must apply the same
- * ledger scoping: every account and participant id has to belong to the space the
- * tool acts in. These rules mirror StoreTransactionRequest, UpdateTransactionRequest,
- * StoreRecurringTransactionRequest and UpdateRecurringTransactionRequest.
+ * Shared by the REST FormRequests and the MCP tools so both entry points apply the
+ * same checks: every account and participant id must belong to the space.
  */
-final class McpLedgerRules
+final class LedgerTransactionRules
 {
     public static function payerAccount(Ledger $ledger): Exists
     {
@@ -62,7 +60,7 @@ final class McpLedgerRules
             'date' => ['required', 'date'],
             'split_rule' => ['required', new Enum(TransactionSplitRule::class)],
             'participants' => $participants,
-            'participants.*.user_id' => ['required', 'integer', self::activeMember($ledger)],
+            'participants.*.user_id' => ['required', 'integer', 'exists:users,id', self::activeMember($ledger)],
             'participants.*.share' => $splitRule === TransactionSplitRule::Manual->value
                 ? ['required', 'numeric', 'gt:0']
                 : ['nullable', 'numeric', 'min:0'],
@@ -90,11 +88,11 @@ final class McpLedgerRules
                     TransactionSplitRule::Proportional->value,
                 ]),
             ],
-            'participants' => ['sometimes', 'nullable', 'array'],
-            'participants.*.user_id' => ['required', 'integer', self::activeMember($ledger)],
+            'participants' => [...($partial ? ['sometimes'] : []), 'nullable', 'array'],
+            'participants.*.user_id' => ['required', 'integer', 'exists:users,id', self::activeMember($ledger)],
             'participants.*.share' => ['nullable', 'numeric', 'min:0'],
             'start_date' => [...$presence, 'date'],
-            'frequency' => ['sometimes', 'nullable', new Enum(RecurringFrequency::class)],
+            'frequency' => [...($partial ? ['sometimes'] : []), 'nullable', new Enum(RecurringFrequency::class)],
         ];
     }
 }

@@ -12,8 +12,8 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\UpdateTransactionAction;
 use App\Modules\Ledger\Data\PostManualTransactionData;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use App\Modules\Mcp\Services\ActorAccountAuthorizationService;
-use App\Modules\Mcp\Validation\McpLedgerRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -53,7 +53,7 @@ class UpdateTransactionTool extends PorukoTool
 
         $validated = $request->validate([
             'transaction_id' => ['required', 'integer'],
-            ...McpLedgerRules::transaction($ledger, $request->get('split_rule')),
+            ...LedgerTransactionRules::transaction($ledger, $request->get('split_rule')),
         ]);
 
         $transaction = Transaction::query()
