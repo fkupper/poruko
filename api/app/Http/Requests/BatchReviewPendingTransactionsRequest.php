@@ -3,8 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Ledger;
+use App\Modules\Ledger\Validation\PendingTransactionReviewRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class BatchReviewPendingTransactionsRequest extends FormRequest
 {
@@ -22,18 +22,8 @@ class BatchReviewPendingTransactionsRequest extends FormRequest
     public function rules(): array
     {
         $ledger = $this->route('ledger');
-        $ledgerId = $ledger instanceof Ledger ? $ledger->id : null;
 
-        return [
-            'pending_transaction_ids' => ['required', 'array', 'min:1', 'max:100'],
-            'pending_transaction_ids.*' => [
-                'required',
-                'integer',
-                'distinct',
-                Rule::exists('pending_transactions', 'id')->where('ledger_id', $ledgerId),
-            ],
-            'reason' => ['nullable', 'string', 'max:1000'],
-        ];
+        return PendingTransactionReviewRules::batch($ledger instanceof Ledger ? $ledger : null);
     }
 
     /**

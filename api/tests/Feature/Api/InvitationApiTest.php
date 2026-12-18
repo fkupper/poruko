@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +25,7 @@ class InvitationApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fromWebApp();
         $this->withoutMiddleware(ThrottleRequests::class);
     }
 
@@ -138,17 +138,13 @@ class InvitationApiTest extends TestCase
         // Assert
         $response->assertCreated()
             ->assertJsonPath('user.email', $existing->email)
-            ->assertJsonStructure(['token', 'user' => ['id', 'email']]);
+            ->assertJsonStructure(['user' => ['id', 'email']])
+            ->assertJsonMissingPath('token');
 
         $this->assertNotNull($invitation->fresh()->accepted_at);
         $this->assertTrue($existing->fresh()->ledgers()->where('ledgers.id', $invitation->ledger_id)->exists());
 
-        $token = $response->json('token');
-        $this->assertIsString($token);
-
-        $accessToken = PersonalAccessToken::query()->find((int) explode('|', $token, 2)[0]);
-        $this->assertNotNull($accessToken);
-        $this->assertTrue($accessToken->can('*'));
+        $this->assertAuthenticatedAs($existing->fresh(), 'web');
 
         setPermissionsTeamId($invitation->ledger_id);
         $this->assertTrue($existing->fresh()->hasRole('Member'));

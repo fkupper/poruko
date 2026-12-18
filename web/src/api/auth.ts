@@ -1,4 +1,4 @@
-import client from './client';
+import client, { ensureCsrfCookie } from './client';
 import type { AuthResponse, User } from './types';
 
 interface LoginPayload {
@@ -12,13 +12,12 @@ interface RegisterPayload {
     password: string;
 }
 
-export interface LoginResponse {
-    user: User;
-    token: string;
-    two_factor: boolean;
-}
+export type LoginResponse =
+    | { two_factor: false; user: User }
+    | { two_factor: true };
 
 export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
+    await ensureCsrfCookie();
     const { data } = await client.post<LoginResponse>('/auth/login', payload);
     return data;
 };
@@ -29,6 +28,7 @@ export const challengeTwoFactor = async (payload: { code?: string; recovery_code
 };
 
 export const register = async (payload: RegisterPayload): Promise<AuthResponse> => {
+    await ensureCsrfCookie();
     const { data } = await client.post<AuthResponse>('/auth/register', payload);
     return data;
 };
@@ -38,6 +38,7 @@ export interface AcceptInvitationPayload extends RegisterPayload {
 }
 
 export const acceptInvitation = async (payload: AcceptInvitationPayload): Promise<AuthResponse> => {
+    await ensureCsrfCookie();
     const { data } = await client.post<AuthResponse>('/invitations/accept', payload);
     return data;
 };

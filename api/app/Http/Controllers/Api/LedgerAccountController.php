@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\DeleteAccountResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAccountRequest;
 use App\Http\Requests\UpdateAccountRequest;
@@ -64,18 +63,13 @@ class LedgerAccountController extends Controller
     {
         $this->authorize('delete', $account);
 
-        return match ($action->execute($account)) {
-            DeleteAccountResult::Deleted => response()->json([], Response::HTTP_NO_CONTENT),
-            DeleteAccountResult::MainPersonalAccount => response()->json([
-                'message' => 'Cannot delete your main personal account.',
-            ], Response::HTTP_UNPROCESSABLE_ENTITY),
-            DeleteAccountResult::LastPersonalAccount => response()->json([
-                'message' => 'Cannot delete your last personal account.',
-            ], Response::HTTP_UNPROCESSABLE_ENTITY),
-            DeleteAccountResult::AttachedToProcess => response()->json([
-                'message' => 'Account cannot be deleted because it is attached to an active process.',
-            ], Response::HTTP_UNPROCESSABLE_ENTITY),
-        };
+        $message = $action->execute($account)->failureMessage();
+
+        if ($message !== null) {
+            return response()->json(['message' => $message], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return response()->json([], Response::HTTP_NO_CONTENT);
     }
 
     private function withAccountIsMainMeta(Account $account): Account

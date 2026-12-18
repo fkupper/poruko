@@ -15,7 +15,7 @@ class LoginUserActionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testReturnsUserAndTokenWhenCredentialsAreValid(): void
+    public function testReturnsUserWhenCredentialsAreValid(): void
     {
         $user = User::factory()->create([
             'email' => 'alice@example.com',
@@ -30,7 +30,8 @@ class LoginUserActionTest extends TestCase
 
         $this->assertNotNull($result);
         $this->assertSame($user->id, $result['user']->id);
-        $this->assertNotEmpty($result['token']);
+        $this->assertFalse($result['two_factor']);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function testReturnsNullWhenPasswordIsWrong(): void

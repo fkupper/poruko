@@ -31,7 +31,7 @@ The same image runs as `api`, `queue`, `scheduler`, and `web` (nginx SPA) with d
    | Existing Postgres + Redis | Leave `COMPOSE_PROFILES` empty. Set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, and optional `REDIS_PASSWORD`. |
    | Bundled Postgres + Redis | `COMPOSE_PROFILES=bundle`, `DB_HOST=db`, `REDIS_HOST=redis`, and a strong `DB_PASSWORD`. |
 
-5. Set `APP_URL` to the public URL users will open (include scheme, e.g. `https://poruko.example.com`).
+5. Set `APP_URL` to the public URL users will open (include scheme, e.g. `https://poruko.example.com`). The web app signs in with a session cookie, which only works from that address. If users reach Poruko under more than one host name, list them all in `SANCTUM_STATEFUL_DOMAINS`.
 6. Start:
 
    ```bash
@@ -46,7 +46,7 @@ With `LOCK_REGISTRATION_AFTER_FIRST_USER=true` (default), open registration stop
 
 | Service | Role |
 |---------|------|
-| `web` | nginx SPA + reverse proxy for `/api` and `/up` |
+| `web` | nginx SPA + reverse proxy for `/api`, `/sanctum`, `/mcp` and `/up`; sets the Content Security Policy |
 | `api` | Laravel HTTP (`artisan serve` — alpha-grade) |
 | `queue` | `queue:work` |
 | `scheduler` | `schedule:work` (settlements + recurring materialization) |
@@ -62,7 +62,9 @@ The API entrypoint waits for `DB_*`, optionally runs `php artisan migrate --forc
 | `PORUKO_HTTP_PORT` | Host port mapped to web `:80` |
 | `COMPOSE_PROFILES` | `bundle` enables local Postgres + Redis |
 | `APP_KEY` | Required |
-| `APP_URL` | Public base URL |
+| `APP_URL` | Public base URL. Also the address the web app's session cookie is accepted from |
+| `SANCTUM_STATEFUL_DOMAINS` | Optional. Comma-separated hosts (with port if not 80/443) allowed to sign in with the session cookie. Replaces the defaults, so include the `APP_URL` host |
+| `SESSION_SECURE_COOKIE` | Set `true` when served over HTTPS, so the session cookie is never sent over plain HTTP |
 | `APP_ENV` / `APP_DEBUG` | Use `production` / `false` |
 | `TRUSTED_PROXIES` | `*` (default), comma-separated IPs/CIDRs, or empty to disable |
 | `DB_*` | Full connection; single source of truth for app and bundled `db` |
@@ -71,6 +73,12 @@ The API entrypoint waits for `DB_*`, optionally runs `php artisan migrate --forc
 | `RUN_MIGRATIONS` | `true` on api (default); workers force `false` |
 | `LOCK_REGISTRATION_AFTER_FIRST_USER` | Homelab-friendly default |
 | `ENFORCE_2FA` | Optional org policy |
+
+### Signing in and API access
+
+The web app signs in with an HttpOnly session cookie protected by a CSRF token, so no credential is readable by scripts in the page. The login endpoint no longer returns API tokens. Scripts and AI agents should use an MCP key created in the space settings instead.
+
+Upgrading to this version runs a migration that revokes the old browser login tokens, so everyone signs in once more. MCP keys are kept.
 
 ### Upgrades
 

@@ -13,13 +13,12 @@ use App\Http\Resources\TransactionResource;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ConfirmSettlementAction;
-use App\Modules\Ledger\Actions\PreviewSettlementAction;
 use App\Modules\Ledger\Actions\RecordMidCycleSettlementTransferAction;
 use App\Modules\Ledger\Exceptions\CannotSettlePeriodWithEarlierOpenPeriodsException;
 use App\Modules\Ledger\Queries\SettlementIndexQuery;
+use App\Modules\Ledger\Queries\SettlementPreviewQuery;
 use App\Modules\Ledger\Services\MidCycleTransferAuthorization;
 use App\Modules\Ledger\Services\SettlementCycleService;
-use App\Modules\Ledger\Services\SettlementSafetyGateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,22 +26,13 @@ use Symfony\Component\HttpFoundation\Response;
 class SettlementController extends Controller
 {
     public function __construct(
-        private readonly SettlementSafetyGateService $settlementSafetyGateService,
         private readonly MidCycleTransferAuthorization $midCycleTransferAuthorization,
     ) {}
 
-    public function preview(PreviewSettlementRequest $request, Ledger $ledger, PreviewSettlementAction $action, SettlementCycleService $cycleService): Response
+    public function preview(PreviewSettlementRequest $request, Ledger $ledger, SettlementPreviewQuery $query): Response
     {
         $date = $request->validated()['date'] ?? null;
-
-        if ($date === null) {
-            $period = $cycleService->resolveNextPendingPeriod($ledger);
-        } else {
-            $period = $cycleService->resolvePeriodForDate($ledger, (string) $date);
-        }
-
-        $preview = $action->executeForPeriod($ledger, $period);
-        $gate = $this->settlementSafetyGateService->evaluate($ledger, $preview);
+        $preview = $query->execute($ledger, $date === null ? null : (string) $date);
         $actor = $request->user();
 
         if ($actor instanceof User) {
@@ -54,13 +44,7 @@ class SettlementController extends Controller
         }
 
         return response([
-            'data' => [
-                ...$preview,
-                'safety_gate' => [
-                    'auto_allowed' => $gate['auto_allowed'],
-                    'reason' => $gate['reason'],
-                ],
-            ],
+            'data' => $preview,
         ]);
     }
 

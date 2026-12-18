@@ -23,9 +23,9 @@ class AuthApiTest extends TestCase
         $this->withoutMiddleware(ThrottleRequests::class);
     }
 
-    public function testUserCanRegisterAndReceiveToken(): void
+    public function testUserCanRegisterAndIsSignedInWithASessionCookie(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->fromWebApp()->postJson('/api/auth/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password123',
@@ -35,21 +35,23 @@ class AuthApiTest extends TestCase
             ->assertCreated()
             ->assertJsonStructure([
                 'user' => ['id', 'name', 'email'],
-                'token',
-            ]);
+            ])
+            ->assertJsonMissingPath('token');
 
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
         ]);
+        $this->assertAuthenticatedAs(User::query()->where('email', 'test@example.com')->firstOrFail(), 'web');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function testUserCanLoginAndReceiveToken(): void
+    public function testUserCanLoginWithASessionCookieAndNoToken(): void
     {
         $user = User::factory()->create([
             'password' => 'password123',
         ]);
 
-        $response = $this->postJson('/api/auth/login', [
+        $response = $this->fromWebApp()->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'password123',
         ]);
@@ -57,7 +59,52 @@ class AuthApiTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('user.id', $user->id)
-            ->assertJsonStructure(['token']);
+            ->assertJsonMissingPath('token');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $this->fromWebApp()->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.id', $user->id);
+    }
+
+    public function testLoginOutsideTheWebAppIsRefused(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'password123',
+        ]);
+
+        $this->postJson('/api/auth/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+        ])->assertStatus(400);
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function testSessionLogoutSignsOut(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'password123',
+        ]);
+
+        $this->fromWebApp()->postJson('/api/auth/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+        ])->assertOk();
+
+        $this->fromWebApp()->postJson('/api/auth/logout')->assertOk();
+
+        $this->assertGuest('web');
+    }
+
+    public function testMcpKeyCannotUseTheWebApi(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('agent', ['mcp'])->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/auth/me')->assertForbidden();
     }
 
     public function testLoginFailsWithInvalidCredentials(): void
@@ -66,7 +113,7 @@ class AuthApiTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $this->postJson('/api/auth/login', [
+        $this->fromWebApp()->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'invalid-password',
         ])
@@ -76,7 +123,7 @@ class AuthApiTest extends TestCase
 
     public function testLoginFailsWithNonExistentEmail(): void
     {
-        $this->postJson('/api/auth/login', [
+        $this->fromWebApp()->postJson('/api/auth/login', [
             'email' => 'nonexistent@example.com',
             'password' => 'password123',
         ])

@@ -8,6 +8,7 @@ use App\Http\Requests\StoreInvitationRequest;
 use App\Http\Resources\InvitationResource;
 use App\Http\Resources\UserResource;
 use App\Models\Ledger;
+use App\Modules\Auth\Services\WebSessionService;
 use App\Modules\Ledger\Actions\AcceptInvitationAction;
 use App\Modules\Ledger\Actions\CreateInvitationAction;
 use App\Modules\Ledger\Data\AcceptInvitationData;
@@ -34,6 +35,9 @@ class InvitationController extends Controller
 
     public function accept(AcceptInvitationRequest $request, AcceptInvitationAction $action): JsonResponse
     {
+        $session = app(WebSessionService::class);
+        $session->requireWebApp($request);
+
         /** @var array{token: string, name?: string|null, email: string, password: string} $validated */
         $validated = $request->validated();
 
@@ -45,13 +49,11 @@ class InvitationController extends Controller
         );
 
         $user = $action->execute($data);
-
-        $token = $user->createToken('auth_token', ['*'])->plainTextToken;
+        $session->login($request, $user);
 
         return response()->json([
             'message' => 'Invitation accepted successfully.',
             'user' => UserResource::make($user),
-            'token' => $token,
         ], 201);
     }
 }

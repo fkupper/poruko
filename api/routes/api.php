@@ -8,6 +8,9 @@ use App\Http\Controllers\Api\LedgerAccountController;
 use App\Http\Controllers\Api\LedgerController;
 use App\Http\Controllers\Api\LedgerTransactionController;
 use App\Http\Controllers\Api\LedgerUserController;
+use App\Http\Controllers\Api\McpActionLogController;
+use App\Http\Controllers\Api\McpSettingsController;
+use App\Http\Controllers\Api\McpTokenController;
 use App\Http\Controllers\Api\PendingTransactionController;
 use App\Http\Controllers\Api\RecurringTransactionController;
 use App\Http\Controllers\Api\SettlementController;
@@ -24,7 +27,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])
     ->name('auth.login');
 
 Route::post('/auth/two-factor-challenge', [AuthController::class, 'challenge'])
-    ->middleware(['auth:sanctum', 'ability:issue-2fa', 'throttle:two-factor'])
+    ->middleware('throttle:two-factor')
     ->name('auth.two-factor-challenge');
 
 Route::post('/invitations/accept', [App\Http\Controllers\Api\InvitationController::class, 'accept'])
@@ -36,6 +39,10 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
     Route::put('/auth/me/appearance', [AuthController::class, 'updateAppearance'])->name('auth.appearance.update');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
+    Route::get('/mcp-tokens', [McpTokenController::class, 'index'])->name('mcp-tokens.index');
+    Route::post('/mcp-tokens', [McpTokenController::class, 'store'])->name('mcp-tokens.store');
+    Route::delete('/mcp-tokens/{mcpToken}', [McpTokenController::class, 'destroy'])->name('mcp-tokens.destroy');
+
     Route::get('/currencies', [App\Http\Controllers\Api\CurrenciesController::class, 'index'])->name('currencies.index');
 
     Route::get('/ledgers', [LedgerController::class, 'index'])->name('ledgers.index');
@@ -46,6 +53,7 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
         ->middleware([
             'can:view,ledger',
             App\Http\Middleware\SetLedgerTeamId::class,
+            App\Http\Middleware\GateWebMcpAgent::class,
         ])
         ->name('ledgers.')
         ->group(function (): void {
@@ -73,7 +81,13 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
             Route::patch('/transactions/{transaction}', [LedgerTransactionController::class, 'update'])->name('transactions.update');
             Route::delete('/transactions/{transaction}', [LedgerTransactionController::class, 'destroy'])->name('transactions.destroy');
 
+            Route::get('/mcp-settings', [McpSettingsController::class, 'show'])->name('mcp-settings.show');
+            Route::put('/mcp-settings', [McpSettingsController::class, 'update'])->name('mcp-settings.update');
+            Route::get('/mcp-action-logs', [McpActionLogController::class, 'index'])->name('mcp-action-logs.index');
+
             Route::get('/pending-transactions', [PendingTransactionController::class, 'index'])->name('pending-transactions.index');
+            // Agent proposals only: always MCP-sourced and gated by the space's MCP write flag.
+            Route::post('/pending-transactions', [PendingTransactionController::class, 'store'])->name('pending-transactions.store');
             Route::post('/pending-transactions/approve-batch', [PendingTransactionController::class, 'approveBatch'])->name('pending-transactions.approve-batch');
             Route::post('/pending-transactions/reject-batch', [PendingTransactionController::class, 'rejectBatch'])->name('pending-transactions.reject-batch');
             Route::patch('/pending-transactions/{pendingTransaction}', [PendingTransactionController::class, 'update'])->name('pending-transactions.update');

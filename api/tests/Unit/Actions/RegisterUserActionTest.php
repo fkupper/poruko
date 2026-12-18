@@ -15,7 +15,7 @@ class RegisterUserActionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testCreatesUserAndReturnsToken(): void
+    public function testCreatesUser(): void
     {
         $action = app(RegisterUserAction::class);
         $result = $action->execute([
@@ -24,17 +24,17 @@ class RegisterUserActionTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $this->assertInstanceOf(User::class, $result['user']);
-        $this->assertSame('Alice', $result['user']->name);
-        $this->assertSame('alice@example.com', $result['user']->email);
-        $this->assertNotEmpty($result['token']);
+        $this->assertInstanceOf(User::class, $result);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertSame('Alice', $result->name);
+        $this->assertSame('alice@example.com', $result->email);
 
         $this->assertDatabaseHas('users', [
             'email' => 'alice@example.com',
         ]);
 
         $this->assertTrue(
-            \Illuminate\Support\Facades\Hash::check('password123', $result['user']->password),
+            \Illuminate\Support\Facades\Hash::check('password123', $result->password),
             'Password should be hashed',
         );
     }

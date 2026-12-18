@@ -12,38 +12,24 @@ use App\Modules\Ledger\Actions\CreateRecurringTransactionAction;
 use App\Modules\Ledger\Actions\UpdateRecurringTransactionAction;
 use App\Modules\Ledger\Data\CreateRecurringTransactionData;
 use App\Modules\Ledger\Data\UpdateRecurringTransactionData;
+use App\Modules\Ledger\Queries\RecurringTransactionIndexQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
 class RecurringTransactionController extends Controller
 {
-    public function index(Ledger $ledger): AnonymousResourceCollection
+    public function index(Ledger $ledger, RecurringTransactionIndexQuery $query): AnonymousResourceCollection
     {
         $this->authorize('viewAny', RecurringTransaction::class);
 
-        $query = RecurringTransaction::query()
-            ->forLedger($ledger->id)
-            ->with(['payerAccount', 'destinationAccount'])
-            ->orderByDesc('valid_from');
-
         $status = request()->query('status');
 
-        if ($status === RecurringTransaction::STATUS_ACTIVE) {
-            $query->active();
-        } elseif ($status === RecurringTransaction::STATUS_PREVIOUS_VERSION) {
-            $query->previousVersion();
-        } elseif ($status === RecurringTransaction::STATUS_DELETED) {
-            $query->onlyTrashed();
-        } elseif ($status === 'all') {
-            $query->withTrashed();
-        } elseif (request()->boolean('include_inactive', true)) {
-            $query->withTrashed();
-        } else {
-            $query->active();
-        }
-
-        return RecurringTransactionResource::collection($query->get());
+        return RecurringTransactionResource::collection($query->execute(
+            $ledger,
+            is_string($status) ? $status : null,
+            request()->boolean('include_inactive', true),
+        ));
     }
 
     public function store(

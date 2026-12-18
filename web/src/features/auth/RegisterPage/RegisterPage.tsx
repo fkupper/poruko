@@ -55,8 +55,8 @@ export default function RegisterPage() {
             }
             return registerApi(values);
         },
-        onSuccess: ({ user, token }) => {
-            setAuth(user, token);
+        onSuccess: ({ user }) => {
+            setAuth(user);
             navigate('/');
         },
         onError: (error: AxiosError<ApiError>) => {

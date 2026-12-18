@@ -2,14 +2,10 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AccountType;
-use App\Enums\RecurringFrequency;
-use App\Enums\TransactionSplitRule;
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 class StoreRecurringTransactionRequest extends FormRequest
 {
@@ -22,40 +18,16 @@ class StoreRecurringTransactionRequest extends FormRequest
     }
 
     /**
+     * Get the validation rules that apply to the request.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         $ledger = $this->route('ledger');
-        $ledgerId = $ledger instanceof Ledger ? $ledger->id : null;
-        $payerAccountExistsInLedger = Rule::exists('accounts', 'id')
-            ->where('ledger_id', $ledgerId)
-            ->whereIn('type', AccountType::publicTypes());
-        $destinationAccountExistsInLedger = Rule::exists('accounts', 'id')
-            ->where('ledger_id', $ledgerId)
-            ->where('type', AccountType::SpaceExpense->value);
-        $participantInLedger = Rule::exists('ledger_user', 'user_id')
-            ->where('ledger_id', $ledgerId)
-            ->whereNull('deleted_at');
+        assert($ledger instanceof Ledger);
 
-        return [
-            'payer_account_id' => ['required', 'integer', $payerAccountExistsInLedger],
-            'destination_account_id' => ['required', 'integer', $destinationAccountExistsInLedger],
-            'amount' => ['required', 'integer', 'min:1'],
-            'description' => ['nullable', 'string', 'max:255'],
-            'split_rule' => [
-                'required',
-                Rule::in([
-                    TransactionSplitRule::Equal->value,
-                    TransactionSplitRule::Proportional->value,
-                ]),
-            ],
-            'participants' => ['nullable', 'array'],
-            'participants.*.user_id' => ['required', 'integer', 'exists:users,id', $participantInLedger],
-            'participants.*.share' => ['nullable', 'numeric', 'min:0'],
-            'start_date' => ['required', 'date'],
-            'frequency' => ['nullable', new Enum(RecurringFrequency::class)],
-        ];
+        return LedgerTransactionRules::recurring($ledger, partial: false);
     }
 
     /**

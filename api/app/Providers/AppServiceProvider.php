@@ -7,7 +7,9 @@ use App\Observers\LedgerUserObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,37 @@ class AppServiceProvider extends ServiceProvider
     {
         LedgerUser::observe(LedgerUserObserver::class);
 
+        Route::bind('mcpToken', function (string $value): PersonalAccessToken {
+            $token = ctype_digit($value)
+                ? PersonalAccessToken::query()->find((int) $value)
+                : null;
+
+            if (!$token instanceof PersonalAccessToken) {
+                abort(404, 'MCP key not found.');
+            }
+
+            return $token;
+        });
+
+        // Before authentication: slows down key guessing from a single address.
+        RateLimiter::for('mcp-ip', function (Request $request): Limit {
+            return $this->app->environment('testing')
+                ? Limit::none()
+                : Limit::perMinute(120)->by('mcp-ip|' . $request->ip());
+        });
+
+        // After authentication: caps how fast one MCP key can act.
+        RateLimiter::for('mcp', function (Request $request): Limit {
+            $token = $request->user()?->currentAccessToken();
+            $key = $token instanceof PersonalAccessToken
+                ? 'mcp-key|' . $token->getKey()
+                : 'mcp-ip|' . $request->ip();
+
+            return $this->app->environment('testing')
+                ? Limit::none()
+                : Limit::perMinute(60)->by($key);
+        });
+
         RateLimiter::for('api', function (Request $request): Limit {
             return $this->app->environment('testing')
                 ? Limit::none()
@@ -38,7 +71,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('two-factor', function (Request $request): Limit {
-            $key = $request->user()?->getAuthIdentifier() ?? $request->ip();
+            $pending = $request->hasSession() ? $request->session()->get('login.id') : null;
+            $key = $pending ?? $request->ip();
 
             return Limit::perMinute(5)->by((string) $key);
         });
