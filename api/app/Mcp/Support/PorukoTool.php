@@ -85,7 +85,7 @@ abstract class PorukoTool extends Tool
                 setPermissionsTeamId($ledger->id);
             }
 
-            $payload = $this->run($request, $user, $ledger);
+            $payload = UntrustedContent::mark($this->run($request, $user, $ledger));
             $status = 'ok';
 
             return Response::structured($payload);
