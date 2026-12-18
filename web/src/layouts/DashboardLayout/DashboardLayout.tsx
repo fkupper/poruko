@@ -17,8 +17,10 @@ const ROUTE_LABELS: Record<string, string> = {
     '/accounts': 'Accounts',
     '/recurring': 'Recurring',
     '/my-finance': 'My Finance',
+    '/ai-import': 'AI Import',
     '/account': 'Account',
     '/settings': 'Settings',
+    '/settings/mcp-log': 'MCP action log',
     '/members': 'Members',
 };
 

@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AccountType;
-use App\Enums\TransactionSplitRule;
 use App\Enums\TransactionType;
 use App\Models\Ledger;
 use App\Models\Transaction;
+use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 class UpdateTransactionRequest extends FormRequest
 {
@@ -29,52 +27,12 @@ class UpdateTransactionRequest extends FormRequest
     public function rules(): array
     {
         $ledger = $this->route('ledger');
-        $ledgerId = $ledger instanceof Ledger ? $ledger->id : null;
-        $payerAccountExistsInLedger = Rule::exists('accounts', 'id')
-            ->where('ledger_id', $ledgerId)
-            ->whereIn('type', AccountType::publicTypes());
-        $destinationAccountExistsInLedger = Rule::exists('accounts', 'id')
-            ->where('ledger_id', $ledgerId)
-            ->where('type', AccountType::SpaceExpense->value);
-
-        $participantInLedger = Rule::exists('ledger_user', 'user_id')
-            ->where('ledger_id', $ledgerId)
-            ->whereNull('deleted_at');
+        assert($ledger instanceof Ledger);
 
         return [
-            'payer_account_id' => ['required', 'integer', $payerAccountExistsInLedger],
-            'destination_account_id' => ['required', 'integer', $destinationAccountExistsInLedger],
-            'amount' => ['required', 'integer', 'min:1'],
-            'description' => ['nullable', 'string', 'max:255'],
-            'date' => ['required', 'date'],
+            ...LedgerTransactionRules::transaction($ledger, $this->input('split_rule')),
             'type' => ['nullable', Rule::in([TransactionType::Manual->value])],
-            'split_rule' => ['required', new Enum(TransactionSplitRule::class)],
-            'participants' => $this->participantsRules(),
-            'participants.*.user_id' => ['required', 'integer', 'exists:users,id', $participantInLedger],
-            'participants.*.share' => Rule::when(
-                $this->input('split_rule') === TransactionSplitRule::Manual->value,
-                ['required', 'numeric', 'gt:0'],
-                ['nullable', 'numeric', 'min:0'],
-            ),
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function participantsRules(): array
-    {
-        $splitRule = $this->input('split_rule');
-
-        if ($splitRule === TransactionSplitRule::Individual->value) {
-            return ['required', 'array', 'size:1'];
-        }
-
-        if ($splitRule === TransactionSplitRule::Manual->value) {
-            return ['required', 'array', 'min:1'];
-        }
-
-        return ['nullable', 'array'];
     }
 
     /**

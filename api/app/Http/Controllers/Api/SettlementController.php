@@ -10,42 +10,22 @@ use App\Http\Resources\LedgerResource;
 use App\Http\Resources\SettlementResource;
 use App\Models\Ledger;
 use App\Modules\Ledger\Actions\ConfirmSettlementAction;
-use App\Modules\Ledger\Actions\PreviewSettlementAction;
 use App\Modules\Ledger\Exceptions\CannotSettlePeriodWithEarlierOpenPeriodsException;
 use App\Modules\Ledger\Queries\SettlementIndexQuery;
+use App\Modules\Ledger\Queries\SettlementPreviewQuery;
 use App\Modules\Ledger\Services\SettlementCycleService;
-use App\Modules\Ledger\Services\SettlementSafetyGateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
 class SettlementController extends Controller
 {
-    public function __construct(
-        private readonly SettlementSafetyGateService $settlementSafetyGateService,
-    ) {}
-
-    public function preview(PreviewSettlementRequest $request, Ledger $ledger, PreviewSettlementAction $action, SettlementCycleService $cycleService): Response
+    public function preview(PreviewSettlementRequest $request, Ledger $ledger, SettlementPreviewQuery $query): Response
     {
         $date = $request->validated()['date'] ?? null;
 
-        if ($date === null) {
-            $period = $cycleService->resolveNextPendingPeriod($ledger);
-        } else {
-            $period = $cycleService->resolvePeriodForDate($ledger, (string) $date);
-        }
-
-        $preview = $action->executeForPeriod($ledger, $period);
-        $gate = $this->settlementSafetyGateService->evaluate($ledger, $preview);
-
         return response([
-            'data' => [
-                ...$preview,
-                'safety_gate' => [
-                    'auto_allowed' => $gate['auto_allowed'],
-                    'reason' => $gate['reason'],
-                ],
-            ],
+            'data' => $query->execute($ledger, $date === null ? null : (string) $date),
         ]);
     }
 

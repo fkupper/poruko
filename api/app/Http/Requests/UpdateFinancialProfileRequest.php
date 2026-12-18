@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\FinancialProfile;
 use App\Models\Ledger;
 use App\Models\User;
+use App\Modules\Ledger\Validation\FinancialProfileRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateFinancialProfileRequest extends FormRequest
@@ -22,18 +23,11 @@ class UpdateFinancialProfileRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
-        return [
-            'incomes' => ['required', 'array', 'min:1'],
-            'incomes.*.description' => ['required', 'string', 'max:255'],
-            'incomes.*.amount' => ['required', 'integer', 'min:0'],
-            'deductions' => ['present', 'array'],
-            'deductions.*.description' => ['required', 'string', 'max:255'],
-            'deductions.*.amount' => ['required', 'integer', 'min:0'],
-        ];
+        return FinancialProfileRules::update();
     }
 
     /**
