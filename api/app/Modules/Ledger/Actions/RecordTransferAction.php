@@ -11,6 +11,7 @@ use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Modules\Ledger\Data\PostTransferData;
 use App\Modules\Ledger\Data\RecordTransferData;
 use App\Modules\Ledger\Services\TransferRules;
 use Carbon\CarbonImmutable;
@@ -105,15 +106,15 @@ final readonly class RecordTransferAction
                 ];
             }
 
-            $transaction = $this->postTransferAction->execute(
-                $from,
-                $to,
-                $data->amount,
-                $date,
-                $description,
-                $data->idempotencyKey,
-                ['recorded_by_user_id' => $actor->id],
-            );
+            $transaction = $this->postTransferAction->execute(new PostTransferData(
+                from: $from,
+                to: $to,
+                amount: $data->amount,
+                date: $date,
+                description: $description,
+                idempotencyKey: $data->idempotencyKey,
+                sourceMetadata: ['recorded_by_user_id' => $actor->id],
+            ));
 
             return ['transaction' => $transaction, 'pending_transaction' => null];
         });

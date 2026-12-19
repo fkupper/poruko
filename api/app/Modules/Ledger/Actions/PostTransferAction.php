@@ -6,9 +6,9 @@ use App\Enums\PostingDirection;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionSplitRule;
 use App\Enums\TransactionType;
-use App\Models\Account;
 use App\Models\Posting;
 use App\Models\Transaction;
+use App\Modules\Ledger\Data\PostTransferData;
 use Carbon\CarbonImmutable;
 
 /**
@@ -21,31 +21,25 @@ use Carbon\CarbonImmutable;
  */
 final readonly class PostTransferAction
 {
-    /**
-     * @param array<string, mixed> $sourceMetadata
-     */
-    public function execute(
-        Account $from,
-        Account $to,
-        int $amount,
-        string $date,
-        string $description,
-        ?string $idempotencyKey,
-        array $sourceMetadata = [],
-    ): Transaction {
+    public function execute(PostTransferData $data): Transaction
+    {
+        $from = $data->from;
+        $to = $data->to;
+        $amount = $data->amount;
+
         $transaction = Transaction::query()->create([
             'ledger_id' => $from->ledger_id,
             'payer_account_id' => $from->id,
             'destination_account_id' => $to->id,
-            'idempotency_key' => $idempotencyKey,
+            'idempotency_key' => $data->idempotencyKey,
             'amount' => $amount,
             'type' => TransactionType::Transfer->value,
             'source' => TransactionSource::Manual->value,
-            'source_metadata' => $sourceMetadata === [] ? null : $sourceMetadata,
+            'source_metadata' => $data->sourceMetadata === [] ? null : $data->sourceMetadata,
             'split_rule' => TransactionSplitRule::Individual->value,
             'participants' => [],
-            'description' => $description,
-            'date' => $date,
+            'description' => $data->description,
+            'date' => $data->date,
         ]);
 
         $now = CarbonImmutable::now();

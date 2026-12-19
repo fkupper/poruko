@@ -12,6 +12,7 @@ use App\Models\PendingTransaction;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Data\PostManualTransactionData;
+use App\Modules\Ledger\Data\PostTransferData;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use App\Modules\Ledger\Services\TransferRules;
 use Carbon\CarbonImmutable;
@@ -203,20 +204,20 @@ final readonly class ApprovePendingTransactionsAction
             $date = CarbonImmutable::now($timezone)->toDateString();
         }
 
-        $transaction = $this->postTransferAction->execute(
-            $from,
-            $to,
-            $pendingTransaction->suggested_amount,
-            $date,
-            $pendingTransaction->suggested_description ?? "Transfer from {$from->name} to {$to->name}",
+        $transaction = $this->postTransferAction->execute(new PostTransferData(
+            from: $from,
+            to: $to,
+            amount: $pendingTransaction->suggested_amount,
+            date: $date,
+            description: $pendingTransaction->suggested_description ?? "Transfer from {$from->name} to {$to->name}",
             // Same key as the request that recorded it, so a retry of that request finds this transfer.
-            $pendingTransaction->idempotency_key,
-            [
+            idempotencyKey: $pendingTransaction->idempotency_key,
+            sourceMetadata: [
                 'pending_transaction_id' => $pendingTransaction->id,
                 'recorded_by_user_id' => $pendingTransaction->user_id,
                 'confirmed_by_user_id' => $reviewer->id,
             ],
-        );
+        ));
 
         $pendingTransaction->update([
             'status' => PendingTransactionStatus::Approved,
