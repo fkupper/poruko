@@ -2,7 +2,9 @@
 
 namespace App\Modules\Ledger\Actions;
 
+use App\Enums\PendingTransactionKind;
 use App\Enums\PendingTransactionStatus;
+use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\User;
@@ -45,6 +47,19 @@ final readonly class RejectPendingTransactionsAction
 
                     if ($pendingTransaction->status === PendingTransactionStatus::Approved) {
                         throw new PendingTransactionReviewException('Approved transactions cannot be rejected.');
+                    }
+
+                    if (
+                        $pendingTransaction->kind === PendingTransactionKind::Transfer
+                        && $pendingTransaction->status === PendingTransactionStatus::Pending
+                    ) {
+                        $recipientId = Account::query()->whereKey($pendingTransaction->destination_account_id)->value('owner_id');
+
+                        if ($reviewer->id !== $pendingTransaction->user_id && $reviewer->id !== $recipientId) {
+                            throw new PendingTransactionReviewException(
+                                'Only the member receiving a transfer, or whoever recorded it, can reject it.',
+                            );
+                        }
                     }
 
                     if ($pendingTransaction->status === PendingTransactionStatus::Pending) {

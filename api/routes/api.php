@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\McpTokenController;
 use App\Http\Controllers\Api\PendingTransactionController;
 use App\Http\Controllers\Api\RecurringTransactionController;
 use App\Http\Controllers\Api\SettlementController;
+use App\Http\Controllers\Api\TransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
@@ -78,6 +79,7 @@ Route::middleware(['auth:sanctum', 'ability:*', App\Http\Middleware\EnforceTwoFa
             Route::get('/transactions', [LedgerTransactionController::class, 'index'])->name('transactions.index');
             Route::post('/transactions', [LedgerTransactionController::class, 'store'])->name('transactions.store');
             Route::get('/transactions/{transaction}', [LedgerTransactionController::class, 'show'])->name('transactions.show');
+            Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
             Route::patch('/transactions/{transaction}', [LedgerTransactionController::class, 'update'])->name('transactions.update');
             Route::delete('/transactions/{transaction}', [LedgerTransactionController::class, 'destroy'])->name('transactions.destroy');
 

@@ -53,6 +53,7 @@ class LedgerController extends Controller
             'settlement_timezone' => $validated['settlement_timezone'] ?? null,
             'settlement_cutoff_time' => $validated['settlement_cutoff_time'] ?? null,
             'settlement_auto_execute_enabled' => $validated['settlement_auto_execute_enabled'] ?? null,
+            'transfers_require_confirmation' => $validated['transfers_require_confirmation'] ?? null,
         ], fn ($value) => !is_null($value)));
 
         return LedgerResource::make($ledger)->response();

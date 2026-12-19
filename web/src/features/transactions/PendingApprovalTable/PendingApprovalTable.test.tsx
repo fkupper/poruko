@@ -172,6 +172,48 @@ describe('PendingApprovalTable', () => {
         cleanup();
     });
 
+    it('lets only the recipient confirm a transfer, and the payer withdraw it', async () => {
+        const transfer: PendingTransaction = {
+            id: 30,
+            ledger_id: 7,
+            kind: 'transfer',
+            recipient_user_id: 2,
+            proposed_by_user_id: 1,
+            proposed_by_user_name: 'Alice',
+            payer_account_id: 100,
+            payer_account_name: 'Alice Checking',
+            destination_account_id: 300,
+            destination_account_name: 'Clara Checking',
+            raw_data: {},
+            suggested_description: 'Paid back for groceries',
+            suggested_amount: 1000,
+            suggested_split_rule: 'individual',
+            suggested_participants: [],
+            date: '2026-09-19',
+            source: 'manual',
+            status: 'pending',
+        };
+        fetchPendingTransactionsMock.mockResolvedValue([transfer]);
+
+        const { unmount } = renderTable();
+
+        // Alice recorded it: she can withdraw it but not confirm it, and cannot edit it.
+        expect(await screen.findByText('Waiting for the recipient')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^approve paid back/i })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /^reject paid back/i })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: /^review paid back/i })).not.toBeInTheDocument();
+        unmount();
+
+        useAuthStore.setState({
+            user: { id: 2, name: 'Clara', email: 'clara@example.test', theme: 'poruko', color_mode: 'light' },
+        });
+        renderTable();
+
+        expect(await screen.findByText('Confirm you received it')).toBeInTheDocument();
+        await userEvent.setup().click(screen.getByRole('button', { name: /^approve paid back/i }));
+        await waitFor(() => expect(approvePendingTransactionMock).toHaveBeenCalledWith(7, 30));
+    });
+
     it('approves a proposal individually', async () => {
         const user = userEvent.setup();
         renderTable();

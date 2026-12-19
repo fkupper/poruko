@@ -43,7 +43,11 @@ readonly class PreviewSettlementAction
      *      from_account_id:int,
      *      to_account_id:int,
      *      amount:int,
-     *      instruction:string
+     *      instruction:string,
+     *      from_account_name:string|null,
+     *      to_account_name:string|null,
+     *      from_account_owner_id:int|null,
+     *      to_account_owner_id:int|null
      *   }>
      * }
      */
@@ -73,7 +77,11 @@ readonly class PreviewSettlementAction
      *      from_account_id:int,
      *      to_account_id:int,
      *      amount:int,
-     *      instruction:string
+     *      instruction:string,
+     *      from_account_name:string|null,
+     *      to_account_name:string|null,
+     *      from_account_owner_id:int|null,
+     *      to_account_owner_id:int|null
      *   }>
      * }
      */
@@ -104,7 +112,11 @@ readonly class PreviewSettlementAction
      *      from_account_id:int,
      *      to_account_id:int,
      *      amount:int,
-     *      instruction:string
+     *      instruction:string,
+     *      from_account_name:string|null,
+     *      to_account_name:string|null,
+     *      from_account_owner_id:int|null,
+     *      to_account_owner_id:int|null
      *   }>
      * }
      */
@@ -256,7 +268,21 @@ readonly class PreviewSettlementAction
                 'pool_current_balance' => (int) $poolCurrentBalance,
             ],
             'user_breakdowns' => $userBreakdowns,
-            'required_transfers' => $requiredTransfers,
+            'required_transfers' => array_map(
+                static function (array $transfer) use ($allAccounts): array {
+                    $from = $allAccounts->get($transfer['from_account_id']);
+                    $to = $allAccounts->get($transfer['to_account_id']);
+
+                    return [
+                        ...$transfer,
+                        'from_account_name' => $from?->name,
+                        'to_account_name' => $to?->name,
+                        'from_account_owner_id' => $from?->owner_id,
+                        'to_account_owner_id' => $to?->owner_id,
+                    ];
+                },
+                $requiredTransfers,
+            ),
         ];
     }
 

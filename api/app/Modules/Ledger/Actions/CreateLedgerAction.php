@@ -35,6 +35,7 @@ final readonly class CreateLedgerAction
                 'settlement_cutoff_day' => $cutoffDay,
                 'settlement_cutoff_time' => '00:00:00',
                 'settlement_auto_execute_enabled' => $autoExecute,
+                'transfers_require_confirmation' => $data->transfersRequireConfirmation ?? true,
             ]);
 
             $ledger->users()->attach($user->id, ['role' => 'admin']);

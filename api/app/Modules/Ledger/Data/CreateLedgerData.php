@@ -11,6 +11,7 @@ final readonly class CreateLedgerData
         public ?int $settlementCutoffDay = null,
         public ?string $settlementTimezone = null,
         public ?bool $settlementAutoExecuteEnabled = null,
+        public ?bool $transfersRequireConfirmation = null,
     ) {}
 
     /**
@@ -25,6 +26,7 @@ final readonly class CreateLedgerData
             settlementCutoffDay: isset($validated['settlement_cutoff_day']) ? (int) $validated['settlement_cutoff_day'] : null,
             settlementTimezone: isset($validated['settlement_timezone']) ? (string) $validated['settlement_timezone'] : null,
             settlementAutoExecuteEnabled: isset($validated['settlement_auto_execute_enabled']) ? (bool) $validated['settlement_auto_execute_enabled'] : null,
+            transfersRequireConfirmation: isset($validated['transfers_require_confirmation']) ? (bool) $validated['transfers_require_confirmation'] : null,
         );
     }
 }

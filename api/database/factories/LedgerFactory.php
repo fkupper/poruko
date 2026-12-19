@@ -25,6 +25,7 @@ class LedgerFactory extends Factory
             'settlement_cutoff_day' => fake()->numberBetween(1, 28),
             'settlement_cutoff_time' => fake()->time('H:i:s'),
             'settlement_auto_execute_enabled' => fake()->boolean(),
+            'transfers_require_confirmation' => true,
         ];
     }
 

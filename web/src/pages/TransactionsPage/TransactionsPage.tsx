@@ -4,12 +4,14 @@ import type { Transaction } from '@/api/types';
 import { AddExpenseModal } from '@/features/transactions/AddExpenseModal/AddExpenseModal';
 import { PendingApprovalTable } from '@/features/transactions/PendingApprovalTable/PendingApprovalTable';
 import { TransactionsTable } from '@/features/transactions/TransactionsTable/TransactionsTable';
+import { TransferDialog } from '@/features/transfers/TransferDialog/TransferDialog';
 import { Button } from '@/components/ui/button';
-import { ArrowLeftRightIcon, PlusIcon } from 'lucide-react';
+import { ArrowLeftRightIcon, PlusIcon, SendIcon } from 'lucide-react';
 
 export default function TransactionsPage() {
     const [searchParams] = useSearchParams();
     const [isAddExpenseOpen, setIsAddExpenseOpen] = React.useState(false);
+    const [isTransferOpen, setIsTransferOpen] = React.useState(false);
     const [editingTransaction, setEditingTransaction] = React.useState<Transaction | null>(null);
 
     const accountParam = searchParams.get('account');
@@ -27,16 +29,22 @@ export default function TransactionsPage() {
                         All recorded household expenses, split postings, and ledger history.
                     </p>
                 </div>
-                <Button
-                    onClick={() => {
-                        setEditingTransaction(null);
-                        setIsAddExpenseOpen(true);
-                    }}
-                    className="gap-2 shrink-0"
-                >
-                    <PlusIcon className="size-4" />
-                    Log Expense
-                </Button>
+                <div className="flex gap-2 shrink-0">
+                    <Button variant="outline" onClick={() => setIsTransferOpen(true)} className="gap-2">
+                        <SendIcon className="size-4" />
+                        Record Transfer
+                    </Button>
+                    <Button
+                        onClick={() => {
+                            setEditingTransaction(null);
+                            setIsAddExpenseOpen(true);
+                        }}
+                        className="gap-2"
+                    >
+                        <PlusIcon className="size-4" />
+                        Log Expense
+                    </Button>
+                </div>
             </div>
 
             <PendingApprovalTable />
@@ -57,6 +65,8 @@ export default function TransactionsPage() {
                 }}
                 transaction={editingTransaction}
             />
+
+            <TransferDialog open={isTransferOpen} onOpenChange={setIsTransferOpen} />
         </div>
     );
 }

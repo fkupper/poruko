@@ -29,6 +29,11 @@ class LedgerResource extends JsonResource
             'settlement_cutoff_day' => $this->settlement_cutoff_day,
             'settlement_cutoff_time' => $this->settlement_cutoff_time,
             'settlement_auto_execute_enabled' => $this->settlement_auto_execute_enabled,
+            'transfers_require_confirmation' => $this->transfers_require_confirmation,
+            'can_manage_settlements' => $this->when(
+                $request->user() !== null && $this->pivot !== null,
+                fn (): bool => $request->user()?->can('manageSettlements', $this->resource) === true,
+            ),
             'users_count' => $this->whenCounted('users'),
             'my_preferences' => $this->when($this->pivot !== null, function () {
                 return [

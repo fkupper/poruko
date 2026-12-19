@@ -29,6 +29,11 @@ final readonly class UpdateTransactionAction
             throw new InvalidLedgerPostingException('Cannot update a transaction that has been settled.');
         }
 
+        if ($transaction->type === \App\Enums\TransactionType::Transfer) {
+            // Editing goes through the expense path, which would turn the transfer into an expense.
+            throw new InvalidLedgerPostingException('Transfers cannot be edited. Delete it and record it again.');
+        }
+
         if ($payload->amount <= 0) {
             throw new InvalidLedgerPostingException('Amount must be greater than zero.');
         }

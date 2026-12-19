@@ -2,15 +2,20 @@
 
 namespace App\Modules\Ledger\Actions;
 
+use App\Enums\PendingTransactionKind;
 use App\Enums\PendingTransactionStatus;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionType;
+use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Data\PostManualTransactionData;
+use App\Modules\Ledger\Data\PostTransferData;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
+use App\Modules\Ledger\Services\TransferRules;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +23,8 @@ final readonly class ApprovePendingTransactionsAction
 {
     public function __construct(
         private PostManualTransactionAction $postManualTransactionAction,
+        private PostTransferAction $postTransferAction,
+        private TransferRules $transferRules,
     ) {}
 
     /**
@@ -48,7 +55,7 @@ final readonly class ApprovePendingTransactionsAction
             );
 
             return collect($pendingTransactionIds)
-                ->map(function (int $pendingTransactionId) use ($activeLedgerUserIds, $pendingTransactions, $reviewer): Transaction {
+                ->map(function (int $pendingTransactionId) use ($ledger, $activeLedgerUserIds, $pendingTransactions, $reviewer): Transaction {
                     /** @var PendingTransaction $pendingTransaction */
                     $pendingTransaction = $pendingTransactions->get($pendingTransactionId);
 
@@ -68,6 +75,10 @@ final readonly class ApprovePendingTransactionsAction
 
                     if ($pendingTransaction->status !== PendingTransactionStatus::Pending) {
                         throw new PendingTransactionReviewException('Rejected transactions cannot be approved.');
+                    }
+
+                    if ($pendingTransaction->kind === PendingTransactionKind::Transfer) {
+                        return $this->confirmTransfer($ledger, $reviewer, $pendingTransaction);
                     }
 
                     if (
@@ -158,5 +169,64 @@ final readonly class ApprovePendingTransactionsAction
                 })
                 ->values();
         });
+    }
+
+    /**
+     * Only the member receiving the transfer can confirm it. If its cycle was settled while it
+     * waited, it is dated today so it lands in the open cycle instead of a closed one.
+     */
+    private function confirmTransfer(Ledger $ledger, User $reviewer, PendingTransaction $pendingTransaction): Transaction
+    {
+        $from = $pendingTransaction->payer_account_id !== null
+            ? Account::query()->where('ledger_id', $ledger->id)->find($pendingTransaction->payer_account_id)
+            : null;
+        $to = $pendingTransaction->destination_account_id !== null
+            ? Account::query()->where('ledger_id', $ledger->id)->find($pendingTransaction->destination_account_id)
+            : null;
+
+        if (!$from instanceof Account || !$to instanceof Account || $pendingTransaction->suggested_amount === null) {
+            throw new PendingTransactionReviewException(
+                "Pending transfer {$pendingTransaction->id} is missing required posting details.",
+            );
+        }
+
+        if ($to->owner_id !== $reviewer->id) {
+            throw new PendingTransactionReviewException('Only the member receiving a transfer can confirm it.');
+        }
+
+        // Lock order matches recording a transfer and executing a settlement.
+        Ledger::query()->whereKey($ledger->id)->lockForUpdate()->firstOrFail();
+
+        $timezone = $ledger->settlement_timezone ?? 'UTC';
+        $date = $pendingTransaction->date?->toDateString() ?? CarbonImmutable::now($timezone)->toDateString();
+
+        if ($this->transferRules->isDateInSettledCycle($ledger, $date)) {
+            $date = CarbonImmutable::now($timezone)->toDateString();
+        }
+
+        $transaction = $this->postTransferAction->execute(new PostTransferData(
+            from: $from,
+            to: $to,
+            amount: $pendingTransaction->suggested_amount,
+            date: $date,
+            description: $pendingTransaction->suggested_description ?? "Transfer from {$from->name} to {$to->name}",
+            // Same key as the request that recorded it, so a retry of that request finds this transfer.
+            idempotencyKey: $pendingTransaction->idempotency_key,
+            sourceMetadata: [
+                'pending_transaction_id' => $pendingTransaction->id,
+                'recorded_by_user_id' => $pendingTransaction->user_id,
+                'confirmed_by_user_id' => $reviewer->id,
+            ],
+        ));
+
+        $pendingTransaction->update([
+            'status' => PendingTransactionStatus::Approved,
+            'reviewed_by_user_id' => $reviewer->id,
+            'reviewed_at' => now(),
+            'rejection_reason' => null,
+            'committed_transaction_id' => $transaction->id,
+        ]);
+
+        return $transaction;
     }
 }

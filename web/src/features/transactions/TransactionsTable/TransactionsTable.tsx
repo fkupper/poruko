@@ -45,6 +45,7 @@ const TYPE_OPTIONS = [
     { label: 'Recurring', value: 'recurring' },
     { label: 'Settlement', value: 'settlement' },
     { label: 'Reversal', value: 'reversal' },
+    { label: 'Transfer', value: 'transfer' },
 ];
 
 export function TransactionsTable({
@@ -379,7 +380,7 @@ export function TransactionsTable({
                                                     </div>
                                                 ) : (
                                                     <>
-                                                        {onEditTransaction && (
+                                                        {onEditTransaction && tx.type !== 'transfer' && (
                                                             <DropdownMenuItem onClick={() => onEditTransaction(tx)}>
                                                                 <PencilIcon className="mr-2 size-4" />
                                                                 Edit

@@ -91,6 +91,13 @@ class PendingTransactionController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        if ($pendingTransaction->kind === \App\Enums\PendingTransactionKind::Transfer) {
+            // The recipient confirms what the payer recorded; neither side edits it in place.
+            return response()->json([
+                'message' => 'A transfer waiting for confirmation cannot be edited. Reject it and record it again.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         $validated = $request->validated();
         $updates = [];
         $fieldMap = [

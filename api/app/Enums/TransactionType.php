@@ -8,4 +8,5 @@ enum TransactionType: string
     case Recurring = 'recurring';
     case Settlement = 'settlement';
     case Reversal = 'reversal';
+    case Transfer = 'transfer';
 }

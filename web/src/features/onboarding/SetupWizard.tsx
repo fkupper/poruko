@@ -42,6 +42,7 @@ const step1Schema = z.object({
     settlementTimezone: z.string().min(1, 'Timezone is required'),
     settlementCutoffDay: z.number().int().min(1).max(31),
     settlementAutoExecuteEnabled: z.boolean(),
+    transfersRequireConfirmation: z.boolean(),
 });
 
 const step2Schema = z.object({
@@ -92,6 +93,7 @@ export function SetupWizard() {
             settlementTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
             settlementCutoffDay: 31,
             settlementAutoExecuteEnabled: false,
+            transfersRequireConfirmation: true,
         }
     });
 
@@ -170,6 +172,7 @@ export function SetupWizard() {
                 settlement_timezone: values.settlementTimezone,
                 settlement_cutoff_day: values.settlementCutoffDay,
                 settlement_auto_execute_enabled: values.settlementAutoExecuteEnabled,
+                transfers_require_confirmation: values.transfersRequireConfirmation,
             });
         },
         onSuccess: (ledger) => {
@@ -436,6 +439,26 @@ export function SetupWizard() {
                                                 Enabling this will automatically close the period. This carries an operational risk of falling out of sync with real-world accounts if mistakes occur.
                                             </div>
                                         </div>
+                                    </Field>
+                                )}
+                            />
+                            <Controller
+                                control={form1.control}
+                                name="transfersRequireConfirmation"
+                                render={({ field }) => (
+                                    <Field orientation="horizontal" className="items-start gap-2 rounded-lg border p-3 cursor-pointer hover:bg-muted/50 transition-colors">
+                                        <Checkbox
+                                            id="transfers-require-confirmation"
+                                            checked={field.value}
+                                            onCheckedChange={(checked) => field.onChange(checked === true)}
+                                            className="mt-1"
+                                        />
+                                        <label htmlFor="transfers-require-confirmation" className="cursor-pointer">
+                                            <div className="text-sm font-medium text-foreground">Recipients confirm transfers</div>
+                                            <div className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                                                When a member records money sent to another member, it only counts once the recipient confirms they received it. Transfers into the pool count right away.
+                                            </div>
+                                        </label>
                                     </Field>
                                 )}
                             />

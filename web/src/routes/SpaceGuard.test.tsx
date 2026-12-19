@@ -32,6 +32,7 @@ const spaceA: Ledger = {
     settlement_cutoff_day: 1,
     settlement_cutoff_time: '00:00',
     settlement_auto_execute_enabled: false,
+    transfers_require_confirmation: true,
     created_at: null,
     updated_at: null,
 };

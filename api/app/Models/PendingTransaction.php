@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PendingTransactionKind;
 use App\Enums\PendingTransactionStatus;
 use App\Enums\TransactionSource;
 use App\Enums\TransactionSplitRule;
@@ -29,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $reviewed_at
  * @property string|null $rejection_reason
  * @property int|null $committed_transaction_id
+ * @property PendingTransactionKind $kind
+ * @property string|null $idempotency_key
  * @property-read Ledger $ledger
  * @property-read User $proposer
  * @property-read User|null $reviewer
@@ -61,6 +64,8 @@ class PendingTransaction extends Model
         'reviewed_at',
         'rejection_reason',
         'committed_transaction_id',
+        'kind',
+        'idempotency_key',
     ];
 
     /**
@@ -77,6 +82,7 @@ class PendingTransaction extends Model
             'source' => TransactionSource::class,
             'confidence' => 'float',
             'status' => PendingTransactionStatus::class,
+            'kind' => PendingTransactionKind::class,
             'reviewed_at' => 'datetime',
         ];
     }
