@@ -4,7 +4,7 @@ These rules apply to anyone changing Poruko, people and coding agents alike. `AG
 
 ## Workflow
 
-1. **No merge without the maintainer's approval.** Every pull request goes to @fkupper for review. Nothing is merged until he says so.
+1. **No merge without the maintainer's approval.** Every pull request goes to @fkupper for review. Nothing is merged until the maintainer approves it.
 2. **CI must pass on code changes.** Documentation-only changes, such as `roadmap.md` or a README, don't wait for CI once the merge is approved. If GitHub CI is unavailable, run the same checks locally (see rule 13).
 3. **One branch from `master` for each pull request.** When `master` moves, merge it into the branch rather than rebasing or force-pushing a branch that is already under review. The exception is a feature big enough to need sub-branches: those branch from the feature branch and merge back into it, and the feature branch merges into `master`.
 4. **Keep pull requests small and focused.** Split a large change into reviewable pieces. When the design changes, open a new pull request and close the old one with a note that links the new one.
