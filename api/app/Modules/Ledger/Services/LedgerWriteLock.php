@@ -18,7 +18,6 @@ final readonly class LedgerWriteLock
 
     public function lock(int $ledgerId): Ledger
     {
-        /** @var Ledger $ledger */
         return Ledger::query()->whereKey($ledgerId)->lockForUpdate()->firstOrFail();
     }
 
