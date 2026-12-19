@@ -66,4 +66,17 @@ class Account extends Model
     {
         return $this->hasMany(Posting::class);
     }
+
+    /**
+     * The account's balance given the sums of its postings. Funding and clearing
+     * accounts grow with credits; pool, expense and liability accounts grow with debits.
+     */
+    public function balanceFromPostings(int $credits, int $debits): int
+    {
+        return $this->base_budget + match ($this->type) {
+            AccountType::SplitClearing,
+            AccountType::UserFunding => $credits - $debits,
+            default => $debits - $credits,
+        };
+    }
 }

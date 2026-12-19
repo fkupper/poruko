@@ -280,6 +280,7 @@ class LedgerAccountApiTest extends TestCase
             'name empty when provided' => [['name' => ''], 'name'],
             'name too long' => [['name' => str_repeat('a', 256)], 'name'],
             'invalid type' => [['type' => 'invalid'], 'type'],
+            'type is fixed' => [['type' => 'pool_asset'], 'type'],
         ];
     }
 
