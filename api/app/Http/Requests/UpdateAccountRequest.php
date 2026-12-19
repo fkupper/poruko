@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AccountType;
 use App\Models\Account;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 class UpdateAccountRequest extends FormRequest
 {
@@ -27,7 +25,6 @@ class UpdateAccountRequest extends FormRequest
     {
         $account = $this->route('account');
         $codeRules = ['sometimes', 'nullable', 'string', 'max:255'];
-        $ledgerId = $account instanceof Account ? $account->ledger_id : 0;
 
         if ($account instanceof Account) {
             $codeRules[] = Rule::unique('accounts', 'code')->ignore($account->id);
@@ -37,16 +34,10 @@ class UpdateAccountRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'base_budget' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'balance' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'type' => ['sometimes', 'required', new Enum(AccountType::class)],
-            'owner_id' => [
-                'sometimes',
-                'nullable',
-                'integer',
-                'exists:users,id',
-                Rule::exists('ledger_user', 'user_id')
-                    ->where('ledger_id', $ledgerId)
-                    ->whereNull('deleted_at'),
-            ],
+            // An account's type and owner decide how every posting on it counts in a
+            // settlement, so they are fixed once the account exists.
+            'type' => ['prohibited'],
+            'owner_id' => ['prohibited'],
             'code' => $codeRules,
             'current_funds' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
@@ -59,8 +50,8 @@ class UpdateAccountRequest extends FormRequest
     {
         return [
             'name.required' => 'The account name is required.',
-            'type.required' => 'The account type is required.',
-            'owner_id.exists' => 'The selected owner does not exist or is not a member of this ledger.',
+            'type.prohibited' => 'An account\'s type cannot be changed. Create a new account instead.',
+            'owner_id.prohibited' => 'An account\'s owner cannot be changed. Create a new account instead.',
             'code.unique' => 'This account code is already in use.',
         ];
     }

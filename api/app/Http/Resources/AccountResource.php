@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\AccountType;
 use App\Models\Account;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,15 +21,7 @@ class AccountResource extends JsonResource
         $credits = (int) ($this->resource->getAttribute('total_credits') ?? 0);
         $debits = (int) ($this->resource->getAttribute('total_debits') ?? 0);
 
-        $calculatedBalance = $this->base_budget;
-
-        if ($credits > 0 || $debits > 0) {
-            $calculatedBalance += match ($this->type) {
-                AccountType::SplitClearing,
-                AccountType::UserFunding => $credits - $debits,
-                default => $debits - $credits,
-            };
-        }
+        $calculatedBalance = $this->resource->balanceFromPostings($credits, $debits);
 
         return [
             'id' => $this->id,

@@ -17,6 +17,10 @@ final readonly class DeleteAccountAction
 
     public function execute(Account $account): DeleteAccountResult
     {
+        if (in_array($account->type->value, AccountType::internalTypes(), true)) {
+            return DeleteAccountResult::SystemAccount;
+        }
+
         if ($account->type === AccountType::UserFunding && $account->owner_id !== null) {
             if ($this->personalAccountQuery->isMain($account)) {
                 return DeleteAccountResult::MainPersonalAccount;
@@ -39,6 +43,16 @@ final readonly class DeleteAccountAction
 
         if ($isAttached) {
             return DeleteAccountResult::AttachedToProcess;
+        }
+
+        // Postings on a deleted account still count in settlements, but a member would
+        // no longer see what they paid this month, so keep the account until it is settled.
+        $hasUnsettled = $account->postings()
+            ->whereHas('transaction', fn ($query) => $query->whereNull('settlement_id'))
+            ->exists();
+
+        if ($hasUnsettled) {
+            return DeleteAccountResult::HasUnsettledTransactions;
         }
 
         $account->delete();

@@ -96,12 +96,15 @@ readonly class PreviewSettlementAction
         /** @var list<int> $userIds */
         $userIds = array_values(array_map('intval', $users->pluck('id')->all()));
 
-        $allAccounts = Account::query()
+        // Deleted accounts are included so their postings still count; transfers are only
+        // routed to accounts that still exist.
+        $allAccounts = Account::withTrashed()
             ->where('ledger_id', $ledger->id)
             ->get()
             ->keyBy('id');
+        $activeAccounts = $allAccounts->filter(static fn (Account $account): bool => $account->deleted_at === null);
 
-        $mainAccountByUser = $this->ledgerMemberMainAccountsQuery->get($ledger, $allAccounts);
+        $mainAccountByUser = $this->ledgerMemberMainAccountsQuery->get($ledger, $activeAccounts);
 
         /** @var array<int, int> $shareableByUser */
         $shareableByUser = $this->financialProfileService->shareableIncomeForUsers(
@@ -154,7 +157,7 @@ readonly class PreviewSettlementAction
         $totalSharedSpend = 0;
         $poolCurrentBalance = 0;
 
-        foreach ($allAccounts as $account) {
+        foreach ($activeAccounts as $account) {
             $type = $account->type instanceof BackedEnum ? $account->type->value : (string) $account->type;
 
             if ($type === AccountType::PoolAsset->value) {
@@ -166,7 +169,7 @@ readonly class PreviewSettlementAction
             $account = $allAccounts[$posting->account_id];
             $type = $account->type instanceof BackedEnum ? $account->type->value : (string) $account->type;
 
-            if ($type === AccountType::PoolAsset->value) {
+            if ($type === AccountType::PoolAsset->value && $account->deleted_at === null) {
                 if ($posting->direction->value === PostingDirection::Debit->value) {
                     $poolCurrentBalance += (int) $posting->amount;
                 } else {
@@ -215,7 +218,7 @@ readonly class PreviewSettlementAction
             $ledger,
             collect($userBreakdowns),
             $mainAccountByUser,
-            $allAccounts,
+            $activeAccounts,
         );
 
         $settlementModel = Settlement::query()
