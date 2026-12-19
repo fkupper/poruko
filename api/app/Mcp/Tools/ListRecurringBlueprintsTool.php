@@ -7,6 +7,7 @@ use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
 use App\Models\User;
+use App\Modules\Ledger\Data\RecurringTransactionIndexFiltersData;
 use App\Modules\Ledger\Queries\RecurringTransactionIndexQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -47,7 +48,7 @@ class ListRecurringBlueprintsTool extends PorukoTool
         $status = $request->get('status', 'active') === 'all' ? 'all' : RecurringTransaction::STATUS_ACTIVE;
 
         return [
-            'data' => $this->resourceCollection(app(RecurringTransactionIndexQuery::class)->execute($ledger, $status)),
+            'data' => $this->resourceCollection(app(RecurringTransactionIndexQuery::class)->execute($ledger, new RecurringTransactionIndexFiltersData(status: $status))),
         ];
     }
 }

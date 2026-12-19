@@ -8,6 +8,7 @@ use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ConfirmSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -48,7 +49,7 @@ class ConfirmSettlementTool extends PorukoTool
             'period_end' => ['required', 'date'],
         ]);
 
-        $settlement = app(ConfirmSettlementAction::class)->execute($ledger, (string) $validated['period_end']);
+        $settlement = app(ConfirmSettlementAction::class)->execute($ledger, new SettlementPeriodEndData((string) $validated['period_end']));
 
         return [
             'data' => $this->resourceArray(SettlementResource::make(

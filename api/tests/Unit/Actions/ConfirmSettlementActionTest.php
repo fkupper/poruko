@@ -10,6 +10,7 @@ use App\Models\Ledger;
 use App\Models\Settlement;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ConfirmSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +33,7 @@ class ConfirmSettlementActionTest extends TestCase
         $action = $this->app->make(ConfirmSettlementAction::class);
 
         // Act
-        $settlement = $action->execute($ledger, '2026-03-31');
+        $settlement = $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
 
         // Assert
         $this->assertInstanceOf(Settlement::class, $settlement);
@@ -61,7 +62,7 @@ class ConfirmSettlementActionTest extends TestCase
         $this->expectExceptionMessage('This cycle does not require manual confirmation.');
 
         // Act
-        $action->execute($ledger, '2026-03-31');
+        $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
     }
 
     /*

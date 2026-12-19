@@ -14,7 +14,7 @@ These rules apply to anyone changing Poruko, people and coding agents alike. `AG
 ## Code
 
 7. **Business rules live in one place.** Validation, permissions and money calculations belong in the Actions, Queries and Services under `api/app/Modules`. The REST controllers, the MCP server and the WebMCP tools only call into them, so the entry points cannot drift apart. Small repeats in display code are fine; don't over-engineer to remove them.
-8. **Actions and Queries take their input as a Data object.** Every Action and Query receives its input as a DTO from the module's `Data` folder, built with named arguments, never as a list of loose parameters.
+8. **Actions and Queries take their input as a Data object.** Every value an Action or Query needs (ids, amounts, dates, filters, flags, request payloads) arrives in a DTO from its module's `Data` folder, built with named arguments, never as loose scalars or arrays. Only the models it works on and the acting user are passed directly, for example `execute(Ledger $ledger, User $actor, RecordTransferData $data)`.
 9. **Changes to money are safe to retry and free of races.** Anything that writes to the ledger:
    - locks the space (ledger row) while it writes;
    - accepts an idempotency key, so a retried request never records twice;

@@ -10,6 +10,7 @@ use App\Models\FinancialProfile;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Actions\PreviewSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -536,7 +537,7 @@ class PreviewSettlementActionTest extends TestCase
         /** @var PreviewSettlementAction $action */
         $action = $this->app->make(PreviewSettlementAction::class);
 
-        return $action->executeForPeriodEnd($ledger, $periodEnd);
+        return $action->executeForPeriodEnd($ledger, new SettlementPeriodEndData($periodEnd));
     }
 
     /**

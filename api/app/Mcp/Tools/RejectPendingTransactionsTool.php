@@ -8,6 +8,7 @@ use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\RejectPendingTransactionsAction;
+use App\Modules\Ledger\Data\ReviewPendingTransactionsData;
 use App\Modules\Ledger\Validation\PendingTransactionReviewRules;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -57,12 +58,10 @@ class RejectPendingTransactionsTool extends PorukoTool
             }
         }
 
-        $rejected = app(RejectPendingTransactionsAction::class)->execute(
-            $ledger,
-            $user,
-            $ids,
-            isset($validated['reason']) ? (string) $validated['reason'] : null,
-        );
+        $rejected = app(RejectPendingTransactionsAction::class)->execute($ledger, $user, new ReviewPendingTransactionsData(
+            pendingTransactionIds: $ids,
+            reason: isset($validated['reason']) ? (string) $validated['reason'] : null,
+        ));
 
         $rejected->each(
             fn (PendingTransaction $pending) => $pending->load(['proposer', 'payerAccount', 'destinationAccount']),

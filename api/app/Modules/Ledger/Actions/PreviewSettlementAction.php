@@ -10,6 +10,8 @@ use App\Models\Ledger;
 use App\Models\Posting;
 use App\Models\Settlement;
 use App\Models\Transaction;
+use App\Modules\Ledger\Data\SettlementPeriodData;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use App\Modules\Ledger\Queries\LedgerMemberMainAccountsQuery;
 use App\Modules\Ledger\Services\FinancialProfileService;
 use App\Modules\Ledger\Services\SettlementCycleService;
@@ -51,11 +53,11 @@ readonly class PreviewSettlementAction
      *   }>
      * }
      */
-    public function execute(Ledger $ledger, string $referenceDate): array
+    public function executeForPeriodEnd(Ledger $ledger, SettlementPeriodEndData $data): array
     {
-        $period = $this->settlementCycleService->resolvePeriodForDate($ledger, $referenceDate);
+        $period = $this->settlementCycleService->resolvePeriodForPeriodEnd($ledger, $data->periodEnd);
 
-        return $this->executeForPeriod($ledger, $period);
+        return $this->executeForPeriod($ledger, SettlementPeriodData::fromArray($period));
     }
 
     /**
@@ -85,45 +87,10 @@ readonly class PreviewSettlementAction
      *   }>
      * }
      */
-    public function executeForPeriodEnd(Ledger $ledger, string $periodEnd): array
+    public function executeForPeriod(Ledger $ledger, SettlementPeriodData $period): array
     {
-        $period = $this->settlementCycleService->resolvePeriodForPeriodEnd($ledger, $periodEnd);
-
-        return $this->executeForPeriod($ledger, $period);
-    }
-
-    /**
-     * @param array{period_start:string, period_end:string} $period
-     * @return array{
-     *   ledger_id:int,
-     *   period_start:string,
-     *   period_end:string,
-     *   settlement_mode:string,
-     *   summary:array{total_shared_spend:int, pool_current_balance:int},
-     *   user_breakdowns:array<int, array{
-     *      user_id:int,
-     *      name:string,
-     *      active_ratio:float,
-     *      target_liability:int,
-     *      paid_out_of_pocket:int,
-     *      net_balance:int
-     *   }>,
-     *   required_transfers:array<int, array{
-     *      from_account_id:int,
-     *      to_account_id:int,
-     *      amount:int,
-     *      instruction:string,
-     *      from_account_name:string|null,
-     *      to_account_name:string|null,
-     *      from_account_owner_id:int|null,
-     *      to_account_owner_id:int|null
-     *   }>
-     * }
-     */
-    public function executeForPeriod(Ledger $ledger, array $period): array
-    {
-        $periodStart = $period['period_start'];
-        $periodEnd = $period['period_end'];
+        $periodStart = $period->periodStart;
+        $periodEnd = $period->periodEnd;
 
         $users = $ledger->allUsers()->select(['users.id', 'users.name'])->get();
         /** @var list<int> $userIds */

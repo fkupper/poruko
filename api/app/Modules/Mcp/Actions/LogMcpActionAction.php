@@ -2,34 +2,24 @@
 
 namespace App\Modules\Mcp\Actions;
 
-use App\Enums\McpOperation;
 use App\Models\McpActionLog;
 use App\Models\User;
+use App\Modules\Mcp\Data\LogMcpActionData;
 use Laravel\Sanctum\PersonalAccessToken;
 
 final class LogMcpActionAction
 {
-    /**
-     * @param array<string, mixed> $payload
-     */
-    public function execute(
-        User $user,
-        ?int $ledgerId,
-        string $toolName,
-        McpOperation $operation,
-        array $payload,
-        string $status,
-        int $durationMs,
-    ): McpActionLog {
+    public function execute(LogMcpActionData $data): McpActionLog
+    {
         return McpActionLog::query()->create([
-            'user_id' => $user->id,
-            'ledger_id' => $ledgerId,
-            'access_token_id' => $this->accessTokenId($user),
-            'tool_name' => $toolName,
-            'operation' => $operation->value,
-            'request_payload' => $this->redact($payload),
-            'response_status' => $status,
-            'duration_ms' => max(0, $durationMs),
+            'user_id' => $data->user->id,
+            'ledger_id' => $data->ledgerId,
+            'access_token_id' => $this->accessTokenId($data->user),
+            'tool_name' => $data->toolName,
+            'operation' => $data->operation->value,
+            'request_payload' => $this->redact($data->payload),
+            'response_status' => $data->status,
+            'duration_ms' => max(0, $data->durationMs),
             'created_at' => now(),
         ]);
     }

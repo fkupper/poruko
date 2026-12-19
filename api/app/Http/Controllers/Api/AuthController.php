@@ -11,6 +11,8 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Modules\Auth\Actions\LoginUserAction;
 use App\Modules\Auth\Actions\RegisterUserAction;
+use App\Modules\Auth\Data\LoginUserData;
+use App\Modules\Auth\Data\RegisterUserData;
 use App\Modules\Auth\Services\WebSessionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +27,7 @@ class AuthController extends Controller
 
         /** @var array{name: string, email: string, password: string} $data */
         $data = $request->validated();
-        $user = $action->execute($data);
+        $user = $action->execute(RegisterUserData::fromArray($data));
         $session->login($request, $user);
 
         return response()->json([
@@ -39,7 +41,7 @@ class AuthController extends Controller
 
         /** @var array{email: string, password: string} $credentials */
         $credentials = $request->validated();
-        $result = $action->execute($credentials);
+        $result = $action->execute(LoginUserData::fromArray($credentials));
 
         if ($result === null) {
             return response()->json([

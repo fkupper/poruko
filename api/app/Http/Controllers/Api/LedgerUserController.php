@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Modules\Ledger\Actions\DeactivateLedgerUserAction;
 use App\Modules\Ledger\Actions\DisableUserTwoFactorAction;
 use App\Modules\Ledger\Actions\RestoreLedgerUserAction;
+use App\Modules\Ledger\Data\LedgerMembersIndexFiltersData;
 use App\Modules\Ledger\Queries\LedgerMembersIndexQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class LedgerUserController extends Controller
     {
         $date = $request->query('date', now()->format('Y-m-d'));
 
-        $members = $query->execute($ledger, $date);
+        $members = $query->execute($ledger, new LedgerMembersIndexFiltersData(is_string($date) ? $date : now()->format('Y-m-d')));
 
         return LedgerMemberResource::collection($members);
     }

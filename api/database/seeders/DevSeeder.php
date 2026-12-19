@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Modules\Ledger\Actions\ExecuteSettlementAction;
 use App\Modules\Ledger\Actions\PostManualTransactionAction;
 use App\Modules\Ledger\Data\PostManualTransactionData;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -349,7 +350,7 @@ class DevSeeder extends Seeder
                 ['executed_at' => null],
             );
         } else {
-            $settlement = app(ExecuteSettlementAction::class)->execute($ledger, $periodEnd);
+            $settlement = app(ExecuteSettlementAction::class)->execute($ledger, new SettlementPeriodEndData($periodEnd));
 
             if ($settlement->executed_at === null) {
                 $settlement->update([

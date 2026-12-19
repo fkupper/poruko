@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Ledger;
 use App\Modules\Ledger\Actions\ExecuteSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,6 +43,6 @@ class ExecuteSettlementJob implements ShouldBeUnique, ShouldQueue
     {
         $ledger = Ledger::query()->findOrFail($this->ledgerId);
 
-        $action->execute($ledger, $this->periodEnd);
+        $action->execute($ledger, new SettlementPeriodEndData($this->periodEnd));
     }
 }

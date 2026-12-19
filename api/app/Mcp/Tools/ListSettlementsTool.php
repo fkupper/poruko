@@ -6,6 +6,7 @@ use App\Enums\McpOperation;
 use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\User;
+use App\Modules\Ledger\Data\SettlementIndexFiltersData;
 use App\Modules\Ledger\Queries\SettlementIndexQuery;
 use App\Modules\Ledger\Services\SettlementCycleService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -38,7 +39,7 @@ class ListSettlementsTool extends PorukoTool
         assert($ledger instanceof Ledger);
 
         return [
-            'data' => $this->resourceCollection(app(SettlementIndexQuery::class)->execute($ledger)),
+            'data' => $this->resourceCollection(app(SettlementIndexQuery::class)->execute($ledger, new SettlementIndexFiltersData())),
             'periods' => app(SettlementCycleService::class)->getAvailablePeriods($ledger),
         ];
     }

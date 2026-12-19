@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\PendingTransaction;
 use App\Models\User;
+use App\Modules\Ledger\Data\ReviewPendingTransactionsData;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,15 +16,13 @@ use Illuminate\Support\Facades\DB;
 final readonly class RejectPendingTransactionsAction
 {
     /**
-     * @param list<int> $pendingTransactionIds
      * @return Collection<int, PendingTransaction>
      */
-    public function execute(
-        Ledger $ledger,
-        User $reviewer,
-        array $pendingTransactionIds,
-        ?string $reason = null,
-    ): Collection {
+    public function execute(Ledger $ledger, User $reviewer, ReviewPendingTransactionsData $data): Collection
+    {
+        $pendingTransactionIds = $data->pendingTransactionIds;
+        $reason = $data->reason;
+
         if (!$ledger->users()->whereKey($reviewer->id)->exists()) {
             throw new PendingTransactionReviewException('Only active ledger members may reject transactions.');
         }

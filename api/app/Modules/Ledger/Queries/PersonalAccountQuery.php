@@ -5,6 +5,7 @@ namespace App\Modules\Ledger\Queries;
 use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\LedgerUser;
+use App\Modules\Ledger\Data\PersonalAccountOwnerData;
 
 class PersonalAccountQuery
 {
@@ -21,11 +22,11 @@ class PersonalAccountQuery
             ->exists();
     }
 
-    public function countPersonalForOwnerInLedger(int $ledgerId, int $ownerId): int
+    public function countPersonalForOwnerInLedger(PersonalAccountOwnerData $owner): int
     {
         return Account::query()
-            ->where('ledger_id', $ledgerId)
-            ->where('owner_id', $ownerId)
+            ->where('ledger_id', $owner->ledgerId)
+            ->where('owner_id', $owner->ownerId)
             ->where('type', AccountType::UserFunding)
             ->count();
     }

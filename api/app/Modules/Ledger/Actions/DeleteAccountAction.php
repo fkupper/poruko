@@ -6,6 +6,7 @@ use App\Enums\AccountType;
 use App\Enums\DeleteAccountResult;
 use App\Models\Account;
 use App\Models\RecurringTransaction;
+use App\Modules\Ledger\Data\PersonalAccountOwnerData;
 use App\Modules\Ledger\Queries\PersonalAccountQuery;
 
 final readonly class DeleteAccountAction
@@ -21,10 +22,10 @@ final readonly class DeleteAccountAction
                 return DeleteAccountResult::MainPersonalAccount;
             }
 
-            if ($this->personalAccountQuery->countPersonalForOwnerInLedger(
-                $account->ledger_id,
-                $account->owner_id,
-            ) === 1) {
+            if ($this->personalAccountQuery->countPersonalForOwnerInLedger(new PersonalAccountOwnerData(
+                ledgerId: $account->ledger_id,
+                ownerId: $account->owner_id,
+            )) === 1) {
                 return DeleteAccountResult::LastPersonalAccount;
             }
         }
