@@ -6,6 +6,7 @@ use App\Enums\TransactionType;
 use App\Models\Ledger;
 use App\Models\Settlement;
 use App\Models\Transaction;
+use App\Modules\Ledger\Exceptions\DateInSettledPeriodException;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -27,6 +28,43 @@ class SettlementCycleService
             'period_start' => $periodStart->toDateString(),
             'period_end' => $periodEnd->toDateString(),
         ];
+    }
+
+    /**
+     * The last day covered by an executed settlement, or null when nothing is settled.
+     * Cycles are settled oldest first, so every date up to this day is closed.
+     */
+    public function lastSettledPeriodEnd(Ledger $ledger): ?string
+    {
+        $periodEnd = Settlement::query()
+            ->where('ledger_id', $ledger->id)
+            ->whereNotNull('executed_at')
+            ->max('period_end');
+
+        return $periodEnd !== null ? mb_substr((string) $periodEnd, 0, 10) : null;
+    }
+
+    public function isDateInSettledPeriod(Ledger $ledger, string $date): bool
+    {
+        $lastSettled = $this->lastSettledPeriodEnd($ledger);
+
+        return $lastSettled !== null && mb_substr($date, 0, 10) <= $lastSettled;
+    }
+
+    /**
+     * The one rule every ledger write follows: nothing new may land in a settled cycle,
+     * because that cycle will never be settled again and would block every later one.
+     * Call it while holding the space lock.
+     *
+     * @throws DateInSettledPeriodException
+     */
+    public function assertDateIsOpen(Ledger $ledger, string $date): void
+    {
+        $lastSettled = $this->lastSettledPeriodEnd($ledger);
+
+        if ($lastSettled !== null && mb_substr($date, 0, 10) <= $lastSettled) {
+            throw new DateInSettledPeriodException($lastSettled);
+        }
     }
 
     /**

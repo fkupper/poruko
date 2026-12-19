@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Modules\Ledger\Data\PostManualTransactionData;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Services\FinancialProfileService;
+use App\Modules\Ledger\Services\LedgerWriteLock;
 use App\Modules\Ledger\Services\TransactionSplitService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ final readonly class PostManualTransactionAction
     public function __construct(
         private readonly TransactionSplitService $splitService,
         private readonly FinancialProfileService $financialProfileService,
+        private readonly LedgerWriteLock $ledgerWriteLock,
     ) {}
 
     public function execute(PostManualTransactionData $payload): Transaction
@@ -70,6 +72,8 @@ final readonly class PostManualTransactionAction
         $this->assertAllocationsMatchAmount($payload->amount, $allocations);
 
         return DB::transaction(function () use ($payload, $spaceExpense, $splitClearing, $ledgerAccounts, $allocations): Transaction {
+            $this->ledgerWriteLock->lockForDate($payload->ledgerId, $payload->date);
+
             $transaction = Transaction::query()->create([
                 'ledger_id' => $payload->ledgerId,
                 'payer_account_id' => $payload->payerAccountId,

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Modules\Ledger\Data\PostManualTransactionData;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Services\FinancialProfileService;
+use App\Modules\Ledger\Services\LedgerWriteLock;
 use App\Modules\Ledger\Services\TransactionSplitService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ final readonly class UpdateTransactionAction
     public function __construct(
         private TransactionSplitService $splitService,
         private FinancialProfileService $financialProfileService,
+        private LedgerWriteLock $ledgerWriteLock,
     ) {}
 
     public function execute(Transaction $transaction, PostManualTransactionData $payload): Transaction
@@ -79,6 +81,14 @@ final readonly class UpdateTransactionAction
         $this->assertAllocationsMatchAmount($payload->amount, $allocations);
 
         return DB::transaction(function () use ($transaction, $payload, $spaceExpense, $splitClearing, $ledgerAccounts, $allocations): Transaction {
+            // The current date may be in a settled cycle (an entry recorded there before this
+            // rule existed); moving it to an open cycle is how it gets fixed. The new date must be open.
+            $this->ledgerWriteLock->lockForDate($transaction->ledger_id, $payload->date);
+
+            if ($transaction->newQuery()->whereKey($transaction->id)->value('settlement_id') !== null) {
+                throw new InvalidLedgerPostingException('Cannot update a transaction that has been settled.');
+            }
+
             $transaction->postings()->delete();
 
             $transaction->update([
