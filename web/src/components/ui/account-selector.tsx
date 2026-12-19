@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { Account } from '@/api/types';
 import { centsToCurrency } from '@/lib/currency';
+import { payableAccounts } from '@/lib/accounts';
+import { useAuthStore } from '@/stores/authStore';
 import { useLedgerCurrencySymbol } from '@/hooks/use-ledger-currency';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
@@ -20,6 +22,8 @@ interface AccountSelectorProps {
     usage: 'payer' | 'destination';
     id?: string;
     autoSelect?: boolean;
+    /** Payer of the record being edited; it stays selectable even if it is not the user's. */
+    currentPayerAccountId?: number | null;
 }
 
 export function AccountSelector({
@@ -30,20 +34,22 @@ export function AccountSelector({
     usage,
     id,
     autoSelect = true,
+    currentPayerAccountId = null,
 }: AccountSelectorProps) {
+    const userId = useAuthStore((s) => s.user?.id ?? null);
     const currencySymbol = useLedgerCurrencySymbol();
     const fieldId = id ?? `account-${usage}`;
 
     const filteredAccounts = React.useMemo(() => {
         if (!accounts) return [];
         if (usage === 'payer') {
-            return accounts.filter((a) => a.type !== 'space_expense');
+            return payableAccounts(accounts, userId, currentPayerAccountId);
         }
         if (usage === 'destination') {
             return accounts.filter((a) => a.type === 'space_expense');
         }
         return accounts;
-    }, [accounts, usage]);
+    }, [accounts, usage, userId, currentPayerAccountId]);
 
     React.useEffect(() => {
         if (!autoSelect) return;

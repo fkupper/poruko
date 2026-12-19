@@ -31,7 +31,7 @@ class McpBlueprintToolsTest extends TestCase
             'split_rule' => 'equal',
             'start_date' => '2026-09-01',
             'frequency' => 'monthly',
-        ])->assertHasErrors(['You can only spend from your own personal account or a shared pool account.']);
+        ])->assertHasErrors(['You can only pay from your own personal account or a shared pool account.']);
 
         $this->assertDatabaseCount('recurring_transactions', 0);
     }

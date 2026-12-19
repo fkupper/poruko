@@ -58,7 +58,7 @@ class LedgerMaterializeCommandTest extends TestCase
         Carbon::setTestNow('2026-03-15 12:00:00');
 
         $ledger = Ledger::factory()->create(['settlement_timezone' => 'UTC']);
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $spaceExpenseAccount = Account::query()->where('ledger_id', $ledger->id)->where('type', \App\Enums\AccountType::SpaceExpense->value)->firstOrFail();
 
         $blueprint = RecurringTransaction::factory()->create([
@@ -93,7 +93,7 @@ class LedgerMaterializeCommandTest extends TestCase
         Carbon::setTestNow('2026-03-15 12:00:00');
 
         $ledger = Ledger::factory()->create(['settlement_timezone' => 'UTC']);
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $spaceExpenseAccount = Account::query()->where('ledger_id', $ledger->id)->where('type', \App\Enums\AccountType::SpaceExpense->value)->firstOrFail();
 
         RecurringTransaction::factory()->create([

@@ -52,7 +52,8 @@ class PendingTransactionProposeApiTest extends TestCase
             'date' => '2026-09-19',
             'split_rule' => 'equal',
             'participants' => [['user_id' => $user->id]],
-        ])->assertForbidden();
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['payer_account_id' => 'You can only pay from your own personal account or a shared pool account.']);
 
         $this->assertSame(0, PendingTransaction::query()->count());
     }

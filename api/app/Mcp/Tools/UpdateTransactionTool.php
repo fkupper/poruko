@@ -52,7 +52,7 @@ class UpdateTransactionTool extends PorukoTool
 
         $validated = $request->validate([
             'transaction_id' => ['required', 'integer'],
-            ...LedgerTransactionRules::transaction($ledger, $request->get('split_rule')),
+            ...LedgerTransactionRules::transaction($ledger, $user, $request->get('split_rule')),
         ]);
 
         $transaction = Transaction::query()

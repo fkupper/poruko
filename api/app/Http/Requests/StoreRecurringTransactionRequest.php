@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
+use App\Models\User;
 use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -26,8 +27,10 @@ class StoreRecurringTransactionRequest extends FormRequest
     {
         $ledger = $this->route('ledger');
         assert($ledger instanceof Ledger);
+        $actor = $this->user();
+        assert($actor instanceof User);
 
-        return LedgerTransactionRules::recurring($ledger, partial: false);
+        return LedgerTransactionRules::recurring($ledger, $actor, partial: false);
     }
 
     /**
@@ -37,7 +40,6 @@ class StoreRecurringTransactionRequest extends FormRequest
     {
         return [
             'payer_account_id.required' => 'The payer account is required.',
-            'payer_account_id.exists' => 'The selected payer account does not exist in this ledger.',
             'destination_account_id.required' => 'The destination account is required.',
             'destination_account_id.exists' => 'The selected destination account must be a Space Expense account in this ledger.',
             'amount.required' => 'The amount is required.',

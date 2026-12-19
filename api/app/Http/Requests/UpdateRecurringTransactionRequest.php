@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Ledger;
+use App\Models\RecurringTransaction;
+use App\Models\User;
 use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,8 +26,17 @@ class UpdateRecurringTransactionRequest extends FormRequest
     {
         $ledger = $this->route('ledger');
         assert($ledger instanceof Ledger);
+        $actor = $this->user();
+        assert($actor instanceof User);
 
-        return LedgerTransactionRules::recurring($ledger, partial: true);
+        $blueprint = $this->route('recurringTransaction');
+
+        return LedgerTransactionRules::recurring(
+            $ledger,
+            $actor,
+            partial: true,
+            currentPayerAccountId: $blueprint instanceof RecurringTransaction ? $blueprint->payer_account_id : null,
+        );
     }
 
     /**
@@ -34,7 +45,6 @@ class UpdateRecurringTransactionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'payer_account_id.exists' => 'The selected payer account does not exist in this ledger.',
             'destination_account_id.exists' => 'The selected destination account must be a Space Expense account in this ledger.',
             'amount.min' => 'The amount must be greater than zero.',
             'split_rule.in' => 'Recurring transactions only support equal or proportional split rules.',

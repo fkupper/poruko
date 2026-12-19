@@ -181,6 +181,7 @@ export function PendingTransactionReviewDialog({
                             value={payerAccountId}
                             onChange={setPayerAccountId}
                             autoSelect={false}
+                            currentPayerAccountId={transaction.payer_account_id}
                         />
                         {suggestedAccountId !== null && payerAccountId === null && (
                             <Button

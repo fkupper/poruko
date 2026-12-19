@@ -52,7 +52,7 @@ class PostTransactionTool extends PorukoTool
     {
         assert($ledger instanceof Ledger);
 
-        $validated = $this->validatedTransactionPayload($request, $ledger);
+        $validated = $this->validatedTransactionPayload($request, $ledger, $user);
         $settings = app(McpCapabilityService::class)->membership($user, $ledger);
         assert($settings instanceof LedgerUser);
 
@@ -100,8 +100,8 @@ class PostTransactionTool extends PorukoTool
     /**
      * @return array<string, mixed>
      */
-    protected function validatedTransactionPayload(Request $request, Ledger $ledger): array
+    protected function validatedTransactionPayload(Request $request, Ledger $ledger, User $user): array
     {
-        return $request->validate(LedgerTransactionRules::transaction($ledger, $request->get('split_rule')));
+        return $request->validate(LedgerTransactionRules::transaction($ledger, $user, $request->get('split_rule')));
     }
 }

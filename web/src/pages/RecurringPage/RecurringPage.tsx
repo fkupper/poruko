@@ -43,6 +43,8 @@ import {
 } from '@/components/ui/empty';
 import { PlusIcon, RepeatIcon, MoreHorizontalIcon, PencilIcon, TrashIcon, ChevronDownIcon, HistoryIcon } from 'lucide-react';
 import type { SplitRule, RecurringBlueprint } from '@/api/types';
+import { payableAccounts } from '@/lib/accounts';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function RecurringPage() {
     const queryClient = useQueryClient();
@@ -77,8 +79,12 @@ export default function RecurringPage() {
 
     const { data: ledgers } = useQuery({ queryKey: ['ledgers'], queryFn: fetchLedgers });
 
-    const resolvedPayerAccountId =
-        payerAccountId ?? (isAddOpen && accounts && accounts.length > 0 ? accounts[0].id : null);
+    const userId = useAuthStore((s) => s.user?.id ?? null);
+    const editingPayerAccountId = editingId !== null
+        ? (blueprints.find((bp) => bp.id === editingId)?.payer_account_id ?? null)
+        : null;
+    const firstPayableId = payableAccounts(accounts, userId)[0]?.id ?? null;
+    const resolvedPayerAccountId = payerAccountId ?? (isAddOpen ? firstPayableId : null);
     const resolvedDestinationAccountId =
         destinationAccountId ??
         (isAddOpen && accounts && accounts.length > 0
@@ -130,11 +136,11 @@ export default function RecurringPage() {
     React.useEffect(() => {
         if (isAddOpen && !editingId && accounts && accounts.length > 0) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setPayerAccountId(prev => prev ?? accounts[0].id);
+            setPayerAccountId(prev => prev ?? payableAccounts(accounts, userId)[0]?.id ?? null);
              
             setDestinationAccountId(prev => prev ?? (accounts.find(a => a.type === 'space_expense')?.id ?? accounts[0].id));
         }
-    }, [isAddOpen, editingId, accounts]);
+    }, [isAddOpen, editingId, accounts, userId]);
 
     const handleEdit = (bp: RecurringBlueprint) => {
         setDescription(bp.description);
@@ -492,6 +498,7 @@ export default function RecurringPage() {
                         accounts={accounts}
                         value={resolvedPayerAccountId}
                         onChange={setPayerAccountId}
+                        currentPayerAccountId={editingPayerAccountId}
                     />
 
                     <AccountSelector

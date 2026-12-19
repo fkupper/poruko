@@ -6,6 +6,7 @@ use App\Enums\AccountType;
 use App\Enums\RecurringFrequency;
 use App\Enums\TransactionSplitRule;
 use App\Models\Ledger;
+use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Exists;
@@ -14,15 +15,14 @@ use Illuminate\Validation\Rules\Exists;
  * Space-scoped validation rules for transactions and recurring blueprints.
  *
  * Shared by the REST FormRequests and the MCP tools so both entry points apply the
- * same checks: every account and participant id must belong to the space.
+ * same checks: every account and participant id must belong to the space, and the
+ * actor may only pay from their own personal account or a pool account.
  */
 final class LedgerTransactionRules
 {
-    public static function payerAccount(Ledger $ledger): Exists
+    public static function payerAccount(Ledger $ledger, User $actor, ?int $currentPayerAccountId = null): PayerAccountRule
     {
-        return Rule::exists('accounts', 'id')
-            ->where('ledger_id', $ledger->id)
-            ->whereIn('type', AccountType::publicTypes());
+        return new PayerAccountRule($ledger, $actor, $currentPayerAccountId);
     }
 
     public static function destinationAccount(Ledger $ledger): Exists
@@ -44,7 +44,7 @@ final class LedgerTransactionRules
      *
      * @return array<string, mixed>
      */
-    public static function transaction(Ledger $ledger, mixed $splitRule): array
+    public static function transaction(Ledger $ledger, User $actor, mixed $splitRule, ?int $currentPayerAccountId = null): array
     {
         $participants = match ($splitRule) {
             TransactionSplitRule::Individual->value => ['required', 'array', 'size:1'],
@@ -53,7 +53,7 @@ final class LedgerTransactionRules
         };
 
         return [
-            'payer_account_id' => ['required', 'integer', self::payerAccount($ledger)],
+            'payer_account_id' => ['required', 'integer', self::payerAccount($ledger, $actor, $currentPayerAccountId)],
             'destination_account_id' => ['required', 'integer', self::destinationAccount($ledger)],
             'amount' => ['required', 'integer', 'min:1'],
             'description' => ['nullable', 'string', 'max:255'],
@@ -72,12 +72,12 @@ final class LedgerTransactionRules
      *
      * @return array<string, mixed>
      */
-    public static function recurring(Ledger $ledger, bool $partial): array
+    public static function recurring(Ledger $ledger, User $actor, bool $partial, ?int $currentPayerAccountId = null): array
     {
         $presence = $partial ? ['sometimes', 'required'] : ['required'];
 
         return [
-            'payer_account_id' => [...$presence, 'integer', self::payerAccount($ledger)],
+            'payer_account_id' => [...$presence, 'integer', self::payerAccount($ledger, $actor, $currentPayerAccountId)],
             'destination_account_id' => [...$presence, 'integer', self::destinationAccount($ledger)],
             'amount' => [...$presence, 'integer', 'min:1'],
             'description' => ['nullable', 'string', 'max:255'],

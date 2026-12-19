@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Data\CreateAccountData;
+use App\Modules\Ledger\Validation\PayerAccountRule;
 use App\Modules\Mcp\Exceptions\McpAuthorizationException;
 
 final class ActorAccountAuthorizationService
@@ -14,9 +15,7 @@ final class ActorAccountAuthorizationService
     public function assertMayUsePayerAccount(User $actor, Account $payer): void
     {
         if (!self::isOwnOrPool($actor, $payer)) {
-            throw new McpAuthorizationException(
-                'You can only spend from your own personal account or a shared pool account.',
-            );
+            throw new McpAuthorizationException(PayerAccountRule::MESSAGE);
         }
     }
 
@@ -79,7 +78,6 @@ final class ActorAccountAuthorizationService
 
     private static function isOwnOrPool(User $actor, Account $payer): bool
     {
-        return $payer->type === AccountType::PoolAsset
-            || ($payer->type === AccountType::UserFunding && $payer->owner_id === $actor->id);
+        return PayerAccountRule::allows($actor, $payer);
     }
 }
