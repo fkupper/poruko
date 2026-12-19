@@ -132,7 +132,7 @@ class PostManualTransactionActionTest extends TestCase
         $ledger->users()->attach($user->id, ['role' => 'member']);
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Member');
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $spaceExpenseAccount = Account::query()->where('ledger_id', $ledger->id)->where('type', \App\Enums\AccountType::SpaceExpense->value)->firstOrFail();
 
         $action = app(PostManualTransactionAction::class);
@@ -163,7 +163,7 @@ class PostManualTransactionActionTest extends TestCase
         $ledger = Ledger::factory()->create();
         $userA = User::factory()->create();
         $userB = User::factory()->create();
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $spaceExpenseAccount = Account::query()->where('ledger_id', $ledger->id)->where('type', \App\Enums\AccountType::SpaceExpense->value)->firstOrFail();
 
         $action = app(PostManualTransactionAction::class);
@@ -197,7 +197,7 @@ class PostManualTransactionActionTest extends TestCase
         $ledger->users()->attach($user->id, ['role' => 'member']);
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Member');
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $spaceExpenseAccount = Account::query()->where('ledger_id', $ledger->id)->where('type', \App\Enums\AccountType::SpaceExpense->value)->firstOrFail();
 
         $action = app(PostManualTransactionAction::class);

@@ -36,7 +36,7 @@ class LedgerTransactionApiTest extends TestCase
         setPermissionsTeamId($otherLedger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $otherCredit = Account::factory()->create(['ledger_id' => $otherLedger->id]);
         $otherDebit = Account::factory()->create(['ledger_id' => $otherLedger->id]);
 
@@ -93,7 +93,7 @@ class LedgerTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $payerAccount = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => $user->id]);
+        $payerAccount = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => $user->id, 'type' => \App\Enums\AccountType::UserFunding->value]);
         $spaceExpenseAccount = Account::factory()->create(['ledger_id' => $ledger->id, 'type' => \App\Enums\AccountType::SpaceExpense->value]);
 
         Sanctum::actingAs($user, ['*']);
@@ -129,7 +129,7 @@ class LedgerTransactionApiTest extends TestCase
         $user = User::factory()->create();
         $ledger = Ledger::factory()->create();
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         Sanctum::actingAs($user, ['*']);
 
@@ -150,7 +150,7 @@ class LedgerTransactionApiTest extends TestCase
         // Arrange
         $user = User::factory()->create();
         $ledger = Ledger::factory()->create();
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $transaction = Transaction::factory()->create([
             'ledger_id' => $ledger->id,
             'payer_account_id' => $credit->id,
@@ -168,7 +168,7 @@ class LedgerTransactionApiTest extends TestCase
     {
         // Arrange
         $ledger = Ledger::factory()->create();
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $transaction = Transaction::factory()->create([
             'ledger_id' => $ledger->id,
             'payer_account_id' => $credit->id,

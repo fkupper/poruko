@@ -28,7 +28,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -52,7 +52,7 @@ class RecurringTransactionApiTest extends TestCase
         $ledger->users()->attach($user->id, ['role' => 'admin']);
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $activeBp = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -104,7 +104,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $destination = Account::factory()->create([
             'ledger_id' => $ledger->id,
             'type' => \App\Enums\AccountType::SpaceExpense,
@@ -153,7 +153,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -204,7 +204,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -240,7 +240,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -260,7 +260,7 @@ class RecurringTransactionApiTest extends TestCase
         $user = User::factory()->create();
         $ledger = Ledger::factory()->create();
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         Sanctum::actingAs($user, ['*']);
 
@@ -293,7 +293,7 @@ class RecurringTransactionApiTest extends TestCase
             ->firstOrFail()
             ->delete();
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $destination = Account::factory()->create([
             'ledger_id' => $ledger->id,
             'type' => \App\Enums\AccountType::SpaceExpense,
@@ -324,7 +324,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $destination = Account::factory()->create([
             'ledger_id' => $ledger->id,
             'type' => \App\Enums\AccountType::SpaceExpense,
@@ -356,7 +356,7 @@ class RecurringTransactionApiTest extends TestCase
         setPermissionsTeamId($ledger->id);
         $user->assignRole('Admin');
 
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
         $destination = Account::factory()->create([
             'ledger_id' => $ledger->id,
             'type' => \App\Enums\AccountType::SpaceExpense,

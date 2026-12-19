@@ -53,7 +53,7 @@ class CreateRecurringBlueprintTool extends PorukoTool
             abort(403, 'You cannot create recurring blueprints.');
         }
 
-        $validated = $request->validate(LedgerTransactionRules::recurring($ledger, partial: false));
+        $validated = $request->validate(LedgerTransactionRules::recurring($ledger, $user, partial: false));
 
         app(ActorAccountAuthorizationService::class)->payerAccountFor($user, $ledger, (int) $validated['payer_account_id']);
 

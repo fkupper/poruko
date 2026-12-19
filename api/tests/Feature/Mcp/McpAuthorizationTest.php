@@ -103,7 +103,7 @@ class McpAuthorizationTest extends TestCase
             'date' => '2026-09-19',
             'split_rule' => 'equal',
             'participants' => [['user_id' => $user->id]],
-        ])->assertHasErrors(['You can only spend from your own personal account or a shared pool account.']);
+        ])->assertHasErrors(['You can only pay from your own personal account or a shared pool account.']);
 
         $this->assertDatabaseCount('transactions', 0);
         $this->assertDatabaseCount('pending_transactions', 0);

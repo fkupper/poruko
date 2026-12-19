@@ -13,6 +13,8 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { fetchAccounts } from '@/api/accounts';
+import { payableAccounts } from '@/lib/accounts';
+import { useAuthStore } from '@/stores/authStore';
 import { fetchLedgers } from '@/api/ledgers';
 import { createTransaction, updateTransaction } from '@/api/transactions';
 import type { Transaction } from '@/api/types';
@@ -81,18 +83,21 @@ export function AddExpenseModal({ open, onOpenChange, transaction }: AddExpenseM
         enabled: !!activeLedgerId && open,
     });
 
+    const userId = useAuthStore((s) => s.user?.id ?? null);
+
     React.useEffect(() => {
         if (accounts && accounts.length > 0) {
-            if (payerAccountId === null) {
+            const firstPayable = payableAccounts(accounts, userId)[0];
+            if (payerAccountId === null && firstPayable) {
                 // eslint-disable-next-line react-hooks/set-state-in-effect -- seed defaults once accounts load
-                setPayerAccountId(accounts[0].id);
+                setPayerAccountId(firstPayable.id);
             }
             if (destinationAccountId === null) {
                 const spaceExpense = accounts.find((a) => a.type === 'space_expense');
                 setDestinationAccountId(spaceExpense?.id ?? accounts[0].id);
             }
         }
-    }, [accounts, payerAccountId, destinationAccountId]);
+    }, [accounts, payerAccountId, destinationAccountId, userId]);
 
     const mutation = useMutation({
         mutationFn: async () => {
@@ -199,6 +204,7 @@ export function AddExpenseModal({ open, onOpenChange, transaction }: AddExpenseM
                             accounts={accounts}
                             value={payerAccountId}
                             onChange={setPayerAccountId}
+                            currentPayerAccountId={transaction?.payer_account_id ?? null}
                         />
 
                         <AccountSelector

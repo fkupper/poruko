@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Ledger;
 use App\Models\PendingTransaction;
+use App\Models\User;
 use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -28,9 +29,11 @@ class StorePendingTransactionRequest extends FormRequest
     {
         $ledger = $this->route('ledger');
         assert($ledger instanceof Ledger);
+        $actor = $this->user();
+        assert($actor instanceof User);
 
         return [
-            ...LedgerTransactionRules::transaction($ledger, $this->input('split_rule')),
+            ...LedgerTransactionRules::transaction($ledger, $actor, $this->input('split_rule')),
             'rationale' => ['nullable', 'string', 'max:2000'],
             'confidence' => ['nullable', 'numeric', 'min:0', 'max:1'],
         ];

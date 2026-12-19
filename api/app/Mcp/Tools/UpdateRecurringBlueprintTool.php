@@ -52,7 +52,7 @@ class UpdateRecurringBlueprintTool extends PorukoTool
 
         $validated = $request->validate([
             'blueprint_id' => ['required', 'integer'],
-            ...LedgerTransactionRules::recurring($ledger, partial: true),
+            ...LedgerTransactionRules::recurring($ledger, $user, partial: true),
         ]);
 
         $blueprint = RecurringTransaction::query()

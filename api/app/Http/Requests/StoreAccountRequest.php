@@ -7,7 +7,6 @@ use App\Models\Account;
 use App\Models\Ledger;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 class StoreAccountRequest extends FormRequest
 {
@@ -21,7 +20,7 @@ class StoreAccountRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (in_array($this->input('type'), [AccountType::UserFunding->value, AccountType::UserLiability->value]) && empty($this->input('owner_id'))) {
+        if ($this->input('type') === AccountType::UserFunding->value && empty($this->input('owner_id'))) {
             $this->merge([
                 'owner_id' => $this->user()?->id,
             ]);
@@ -35,19 +34,17 @@ class StoreAccountRequest extends FormRequest
      */
     public function rules(): array
     {
-        $ledger = $this->route('ledger');
-        $ledgerId = $ledger instanceof Ledger ? $ledger->id : 0;
-
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', new Enum(AccountType::class)],
+            // Liability and clearing accounts are created by Poruko itself for each member.
+            'type' => ['required', Rule::in(AccountType::publicTypes())],
+            // A personal account always belongs to the member who creates it; shared
+            // pool and expense accounts have no owner.
             'owner_id' => [
                 'nullable',
                 'integer',
-                'exists:users,id',
-                Rule::exists('ledger_user', 'user_id')
-                    ->where('ledger_id', $ledgerId)
-                    ->whereNull('deleted_at'),
+                'prohibited_unless:type,' . AccountType::UserFunding->value,
+                Rule::in([$this->user()?->id]),
             ],
             'base_budget' => ['nullable', 'integer', 'min:0'],
             'balance' => ['nullable', 'integer', 'min:0'],
@@ -63,7 +60,9 @@ class StoreAccountRequest extends FormRequest
         return [
             'name.required' => 'The account name is required.',
             'type.required' => 'The account type is required.',
-            'owner_id.exists' => 'The selected owner does not exist or is not a member of this ledger.',
+            'type.in' => 'Choose a pool, shared expense or personal account.',
+            'owner_id.in' => 'You can only create personal accounts for yourself.',
+            'owner_id.prohibited_unless' => 'Only personal accounts have an owner.',
             'code.unique' => 'This account code is already in use.',
         ];
     }

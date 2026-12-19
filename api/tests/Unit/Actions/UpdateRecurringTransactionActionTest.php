@@ -22,7 +22,7 @@ class UpdateRecurringTransactionActionTest extends TestCase
     public function testItPerformsBiTemporalEdit(): void
     {
         $ledger = Ledger::factory()->create();
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
@@ -56,7 +56,7 @@ class UpdateRecurringTransactionActionTest extends TestCase
     public function testItThrowsWhenUpdatingClosedBlueprint(): void
     {
         $ledger = Ledger::factory()->create();
-        $credit = Account::factory()->create(['ledger_id' => $ledger->id]);
+        $credit = Account::factory()->create(['ledger_id' => $ledger->id, 'owner_id' => null, 'type' => \App\Enums\AccountType::PoolAsset->value]);
 
         $blueprint = RecurringTransaction::factory()->create([
             'ledger_id' => $ledger->id,
