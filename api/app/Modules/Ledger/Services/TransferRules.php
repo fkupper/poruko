@@ -77,11 +77,6 @@ final readonly class TransferRules
 
     public function isDateInSettledCycle(Ledger $ledger, string $date): bool
     {
-        $period = $this->settlementCycleService->resolvePeriodForDate($ledger, $date);
-
-        return $ledger->settlements()
-            ->where('period_end', $period['period_end'])
-            ->whereNotNull('executed_at')
-            ->exists();
+        return $this->settlementCycleService->isDateInSettledPeriod($ledger, $date);
     }
 }

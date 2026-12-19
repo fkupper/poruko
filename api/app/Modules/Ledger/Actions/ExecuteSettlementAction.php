@@ -28,38 +28,41 @@ readonly class ExecuteSettlementAction
     {
         $period = $this->settlementCycleService->resolvePeriodForPeriodEnd($ledger, $data->periodEnd);
 
-        $existingExecuted = Settlement::query()
-            ->where('ledger_id', $ledger->id)
-            ->where('period_start', $period['period_start'])
-            ->where('period_end', $period['period_end'])
-            ->whereNotNull('executed_at')
-            ->first();
-
-        if ($existingExecuted !== null) {
-            return $existingExecuted;
-        }
-
-        $hasUnsettled = Transaction::query()
-            ->where('ledger_id', $ledger->id)
-            ->where('type', '!=', TransactionType::Settlement->value)
-            ->whereNull('settlement_id')
-            ->exists();
-
-        if ($hasUnsettled) {
-            $nextPending = $this->settlementCycleService->resolveNextPendingPeriod($ledger);
-
-            if ($nextPending['period_end'] !== $period['period_end']) {
-                throw new CannotSettlePeriodWithEarlierOpenPeriodsException();
-            }
-        }
-
         return DB::transaction(function () use ($ledger, $period): Settlement {
-            // Lock the space so no transfer is recorded between computing and posting the
-            // settlement transfers.
+            // Lock the space first. Two confirms (a double click, or the scheduled job and
+            // a member at the same time) then run one after the other: the second one sees
+            // the executed settlement and returns it instead of posting the transfers again.
+            // The checks and the preview below all run under this lock, so no transaction
+            // can be added between computing and posting the settlement.
             Ledger::query()
                 ->whereKey($ledger->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $existingExecuted = Settlement::query()
+                ->where('ledger_id', $ledger->id)
+                ->where('period_start', $period['period_start'])
+                ->where('period_end', $period['period_end'])
+                ->whereNotNull('executed_at')
+                ->first();
+
+            if ($existingExecuted !== null) {
+                return $existingExecuted;
+            }
+
+            $hasUnsettled = Transaction::query()
+                ->where('ledger_id', $ledger->id)
+                ->where('type', '!=', TransactionType::Settlement->value)
+                ->whereNull('settlement_id')
+                ->exists();
+
+            if ($hasUnsettled) {
+                $nextPending = $this->settlementCycleService->resolveNextPendingPeriod($ledger);
+
+                if ($nextPending['period_end'] !== $period['period_end']) {
+                    throw new CannotSettlePeriodWithEarlierOpenPeriodsException();
+                }
+            }
 
             /** @var Settlement $settlement */
             $settlement = Settlement::query()->firstOrCreate(
