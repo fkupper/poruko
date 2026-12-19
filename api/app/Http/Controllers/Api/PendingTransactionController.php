@@ -16,10 +16,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ApprovePendingTransactionsAction;
 use App\Modules\Ledger\Actions\RejectPendingTransactionsAction;
+use App\Modules\Ledger\Data\ReviewPendingTransactionsData;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use App\Modules\Ledger\Queries\PendingTransactionIndexQuery;
 use App\Modules\Mcp\Actions\SubmitMcpTransactionAction;
+use App\Modules\Mcp\Data\SubmitMcpTransactionData;
 use App\Modules\Mcp\Exceptions\McpAuthorizationException;
 use App\Modules\Mcp\Services\McpCapabilityService;
 use Illuminate\Http\JsonResponse;
@@ -59,8 +61,10 @@ class PendingTransactionController extends Controller
                 $user,
                 $ledger,
                 $settings,
-                [...$request->validated(), 'tool' => 'webmcp:propose-transaction'],
-                forceQueue: true,
+                new SubmitMcpTransactionData(
+                    payload: [...$request->validated(), 'tool' => 'webmcp:propose-transaction'],
+                    forceQueue: true,
+                ),
             );
         } catch (McpAuthorizationException $exception) {
             return response()->json([
@@ -137,7 +141,7 @@ class PendingTransactionController extends Controller
 
         try {
             $transaction = $action
-                ->execute($ledger, $reviewer, [$pendingTransaction->id])
+                ->execute($ledger, $reviewer, new ReviewPendingTransactionsData([$pendingTransaction->id]))
                 ->firstOrFail()
                 ->load(['payerAccount', 'destinationAccount', 'postings']);
         } catch (InvalidLedgerPostingException|PendingTransactionReviewException $exception) {
@@ -162,7 +166,7 @@ class PendingTransactionController extends Controller
         $reviewer = $request->user();
 
         try {
-            $transactions = $action->execute($ledger, $reviewer, $pendingTransactionIds);
+            $transactions = $action->execute($ledger, $reviewer, new ReviewPendingTransactionsData($pendingTransactionIds));
         } catch (InvalidLedgerPostingException|PendingTransactionReviewException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),
@@ -188,12 +192,10 @@ class PendingTransactionController extends Controller
 
         try {
             $rejected = $action
-                ->execute(
-                    $ledger,
-                    $reviewer,
-                    [$pendingTransaction->id],
-                    is_string($reason) ? $reason : null,
-                )
+                ->execute($ledger, $reviewer, new ReviewPendingTransactionsData(
+                    pendingTransactionIds: [$pendingTransaction->id],
+                    reason: is_string($reason) ? $reason : null,
+                ))
                 ->firstOrFail()
                 ->load(['proposer', 'payerAccount', 'destinationAccount']);
         } catch (PendingTransactionReviewException $exception) {
@@ -217,12 +219,10 @@ class PendingTransactionController extends Controller
         $reason = $request->validated('reason');
 
         try {
-            $rejected = $action->execute(
-                $ledger,
-                $reviewer,
-                $pendingTransactionIds,
-                is_string($reason) ? $reason : null,
-            );
+            $rejected = $action->execute($ledger, $reviewer, new ReviewPendingTransactionsData(
+                pendingTransactionIds: $pendingTransactionIds,
+                reason: is_string($reason) ? $reason : null,
+            ));
         } catch (PendingTransactionReviewException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),

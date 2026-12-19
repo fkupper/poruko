@@ -13,6 +13,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Data\PostManualTransactionData;
 use App\Modules\Ledger\Data\PostTransferData;
+use App\Modules\Ledger\Data\ReviewPendingTransactionsData;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use App\Modules\Ledger\Services\TransferRules;
 use Carbon\CarbonImmutable;
@@ -28,11 +29,12 @@ final readonly class ApprovePendingTransactionsAction
     ) {}
 
     /**
-     * @param list<int> $pendingTransactionIds
      * @return Collection<int, Transaction>
      */
-    public function execute(Ledger $ledger, User $reviewer, array $pendingTransactionIds): Collection
+    public function execute(Ledger $ledger, User $reviewer, ReviewPendingTransactionsData $data): Collection
     {
+        $pendingTransactionIds = $data->pendingTransactionIds;
+
         if (!$ledger->users()->whereKey($reviewer->id)->exists()) {
             throw new PendingTransactionReviewException('Only active ledger members may approve transactions.');
         }

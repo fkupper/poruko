@@ -5,6 +5,7 @@ namespace App\Modules\Mcp\Queries;
 use App\Models\Ledger;
 use App\Models\McpActionLog;
 use App\Models\User;
+use App\Modules\Mcp\Data\McpActionLogIndexFiltersData;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class McpActionLogIndexQuery
@@ -12,7 +13,7 @@ final class McpActionLogIndexQuery
     /**
      * @return LengthAwarePaginator<int, McpActionLog>
      */
-    public function execute(Ledger $ledger, User $viewer, int $perPage = 25, int $page = 1): LengthAwarePaginator
+    public function execute(Ledger $ledger, User $viewer, McpActionLogIndexFiltersData $filters): LengthAwarePaginator
     {
         $query = McpActionLog::query()
             ->where('ledger_id', $ledger->id)
@@ -24,6 +25,6 @@ final class McpActionLogIndexQuery
             $query->where('user_id', $viewer->id);
         }
 
-        return $query->paginate($perPage, ['*'], 'page', $page);
+        return $query->paginate($filters->perPage, ['*'], 'page', $filters->page);
     }
 }

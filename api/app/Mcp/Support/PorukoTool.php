@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Exceptions\PendingTransactionReviewException;
 use App\Modules\Mcp\Actions\LogMcpActionAction;
+use App\Modules\Mcp\Data\LogMcpActionData;
 use App\Modules\Mcp\Exceptions\McpAuthorizationException;
 use App\Modules\Mcp\Services\McpCapabilityService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -124,15 +125,15 @@ abstract class PorukoTool extends Tool
             if ($user instanceof User) {
                 // A logging failure must never replace the tool's own result or error.
                 try {
-                    app(LogMcpActionAction::class)->execute(
-                        $user,
-                        $ledger?->id,
-                        $this->name(),
-                        $this->operation(),
-                        $request->toArray(),
-                        $status,
-                        (int) round((microtime(true) - $startedAt) * 1000),
-                    );
+                    app(LogMcpActionAction::class)->execute(new LogMcpActionData(
+                        user: $user,
+                        ledgerId: $ledger?->id,
+                        toolName: $this->name(),
+                        operation: $this->operation(),
+                        payload: $request->toArray(),
+                        status: $status,
+                        durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                    ));
                 } catch (Throwable $exception) {
                     report($exception);
                 }

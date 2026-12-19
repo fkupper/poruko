@@ -4,6 +4,7 @@ namespace App\Modules\Ledger\Actions;
 
 use App\Models\Ledger;
 use App\Models\Settlement;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use App\Modules\Ledger\Services\SettlementCycleService;
 use App\Modules\Ledger\Services\SettlementSafetyGateService;
 use Illuminate\Validation\ValidationException;
@@ -17,9 +18,10 @@ final readonly class ConfirmSettlementAction
         private readonly SettlementCycleService $settlementCycleService,
     ) {}
 
-    public function execute(Ledger $ledger, string $periodEnd): Settlement
+    public function execute(Ledger $ledger, SettlementPeriodEndData $data): Settlement
     {
-        $preview = $this->previewSettlementAction->executeForPeriodEnd($ledger, $periodEnd);
+        $periodEnd = $data->periodEnd;
+        $preview = $this->previewSettlementAction->executeForPeriodEnd($ledger, $data);
         $gate = $this->settlementSafetyGateService->evaluate($ledger, $preview);
 
         if ($gate['auto_allowed']) {
@@ -40,6 +42,6 @@ final readonly class ConfirmSettlementAction
             ],
         );
 
-        return $this->executeSettlementAction->execute($ledger, $periodEnd);
+        return $this->executeSettlementAction->execute($ledger, $data);
     }
 }

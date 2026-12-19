@@ -5,6 +5,7 @@ namespace App\Modules\Ledger\Queries;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Ledger\Data\LedgerMemberListItem;
+use App\Modules\Ledger\Data\LedgerMembersIndexFiltersData;
 use App\Modules\Ledger\Services\FinancialProfileService;
 use Illuminate\Support\Collection;
 
@@ -17,7 +18,7 @@ class LedgerMembersIndexQuery
     /**
      * @return Collection<int, LedgerMemberListItem>
      */
-    public function execute(Ledger $ledger, string $date): Collection
+    public function execute(Ledger $ledger, LedgerMembersIndexFiltersData $filters): Collection
     {
         $users = $ledger->allUsers()->get();
 
@@ -27,7 +28,7 @@ class LedgerMembersIndexQuery
         $shareableByUser = $this->financialProfileService->shareableIncomeForUsers(
             $ledger,
             $userIds,
-            $date,
+            $filters->date,
         );
 
         return $users->map(function (User $user) use ($shareableByUser): LedgerMemberListItem {

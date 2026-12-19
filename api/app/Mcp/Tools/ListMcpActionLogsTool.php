@@ -6,6 +6,7 @@ use App\Enums\McpOperation;
 use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\User;
+use App\Modules\Mcp\Data\McpActionLogIndexFiltersData;
 use App\Modules\Mcp\Queries\McpActionLogIndexQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -48,8 +49,10 @@ class ListMcpActionLogsTool extends PorukoTool
         $page = app(McpActionLogIndexQuery::class)->execute(
             $ledger,
             $user,
-            (int) ($validated['per_page'] ?? 25),
-            (int) ($validated['page'] ?? 1),
+            new McpActionLogIndexFiltersData(
+                perPage: (int) ($validated['per_page'] ?? 25),
+                page: (int) ($validated['page'] ?? 1),
+            ),
         );
 
         return [

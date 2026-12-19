@@ -9,6 +9,7 @@ use App\Models\Ledger;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ExecuteSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -32,7 +33,7 @@ class ExecuteSettlementJobTest extends TestCase
             ->method('execute')
             ->with(
                 $this->callback(fn ($arg) => $arg instanceof Ledger && $arg->id === $ledger->id),
-                $periodEnd,
+                $this->callback(fn ($arg) => $arg instanceof SettlementPeriodEndData && $arg->periodEnd === $periodEnd),
             );
 
         $this->app->instance(ExecuteSettlementAction::class, $action);

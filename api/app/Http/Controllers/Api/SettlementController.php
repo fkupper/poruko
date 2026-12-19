@@ -10,6 +10,9 @@ use App\Http\Resources\LedgerResource;
 use App\Http\Resources\SettlementResource;
 use App\Models\Ledger;
 use App\Modules\Ledger\Actions\ConfirmSettlementAction;
+use App\Modules\Ledger\Data\SettlementIndexFiltersData;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
+use App\Modules\Ledger\Data\SettlementPreviewFiltersData;
 use App\Modules\Ledger\Exceptions\CannotSettlePeriodWithEarlierOpenPeriodsException;
 use App\Modules\Ledger\Queries\SettlementIndexQuery;
 use App\Modules\Ledger\Queries\SettlementPreviewQuery;
@@ -25,7 +28,7 @@ class SettlementController extends Controller
         $date = $request->validated()['date'] ?? null;
 
         return response([
-            'data' => $query->execute($ledger, $date === null ? null : (string) $date),
+            'data' => $query->execute($ledger, new SettlementPreviewFiltersData($date === null ? null : (string) $date)),
         ]);
     }
 
@@ -38,7 +41,7 @@ class SettlementController extends Controller
 
     public function index(Ledger $ledger, SettlementIndexQuery $query): AnonymousResourceCollection
     {
-        return SettlementResource::collection($query->execute($ledger));
+        return SettlementResource::collection($query->execute($ledger, new SettlementIndexFiltersData()));
     }
 
     public function updateCycleConfig(UpdateLedgerCycleConfigRequest $request, Ledger $ledger): LedgerResource
@@ -58,7 +61,7 @@ class SettlementController extends Controller
         $periodEnd = (string) ($data['period_end'] ?? $cycle);
 
         try {
-            return new SettlementResource($action->execute($ledger, $periodEnd));
+            return new SettlementResource($action->execute($ledger, new SettlementPeriodEndData($periodEnd)));
         } catch (CannotSettlePeriodWithEarlierOpenPeriodsException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Modules\Ledger\Exceptions\InvalidLedgerPostingException;
 use App\Modules\Ledger\Validation\LedgerTransactionRules;
 use App\Modules\Mcp\Actions\SubmitMcpTransactionAction;
+use App\Modules\Mcp\Data\SubmitMcpTransactionData;
 use App\Modules\Mcp\Services\McpCapabilityService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -59,8 +60,10 @@ class PostTransactionTool extends PorukoTool
             $user,
             $ledger,
             $settings,
-            [...$validated, 'tool' => $this->name()],
-            forceQueue: $this->alwaysQueue(),
+            new SubmitMcpTransactionData(
+                payload: [...$validated, 'tool' => $this->name()],
+                forceQueue: $this->alwaysQueue(),
+            ),
         );
 
         $pending = $result['pending_transaction'] ?? null;

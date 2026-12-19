@@ -6,6 +6,7 @@ use App\Enums\McpOperation;
 use App\Models\Ledger;
 use App\Models\User;
 use App\Modules\Mcp\Actions\LogMcpActionAction;
+use App\Modules\Mcp\Data\LogMcpActionData;
 use App\Modules\Mcp\Exceptions\McpAuthorizationException;
 use App\Modules\Mcp\Services\McpCapabilityService;
 use Closure;
@@ -98,15 +99,15 @@ final class GateWebMcpAgent
             abort(Response::HTTP_FORBIDDEN, $exception->getMessage());
         } finally {
             try {
-                $this->logAction->execute(
-                    $user,
-                    $ledger->id,
-                    $this->toolName($request),
-                    $operation,
-                    $this->payload($request),
-                    $status,
-                    (int) round((microtime(true) - $startedAt) * 1000),
-                );
+                $this->logAction->execute(new LogMcpActionData(
+                    user: $user,
+                    ledgerId: $ledger->id,
+                    toolName: $this->toolName($request),
+                    operation: $operation,
+                    payload: $this->payload($request),
+                    status: $status,
+                    durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                ));
             } catch (Throwable $exception) {
                 report($exception);
             }

@@ -7,6 +7,7 @@ use App\Http\Requests\IndexMcpActionLogRequest;
 use App\Http\Resources\McpActionLogResource;
 use App\Models\Ledger;
 use App\Models\User;
+use App\Modules\Mcp\Data\McpActionLogIndexFiltersData;
 use App\Modules\Mcp\Queries\McpActionLogIndexQuery;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -23,7 +24,7 @@ class McpActionLogController extends Controller
         $page = (int) ($request->validated('page') ?? 1);
 
         return McpActionLogResource::collection(
-            $query->execute($ledger, $user, $perPage, $page),
+            $query->execute($ledger, $user, new McpActionLogIndexFiltersData(perPage: $perPage, page: $page)),
         );
     }
 }

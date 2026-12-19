@@ -6,6 +6,7 @@ use App\Enums\McpOperation;
 use App\Mcp\Support\PorukoTool;
 use App\Models\Ledger;
 use App\Models\User;
+use App\Modules\Ledger\Data\SettlementPreviewFiltersData;
 use App\Modules\Ledger\Queries\SettlementPreviewQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -46,7 +47,7 @@ class PreviewSettlementTool extends PorukoTool
         $date = $validated['date'] ?? null;
 
         return [
-            'data' => app(SettlementPreviewQuery::class)->execute($ledger, $date === null ? null : (string) $date),
+            'data' => app(SettlementPreviewQuery::class)->execute($ledger, new SettlementPreviewFiltersData($date === null ? null : (string) $date)),
         ];
     }
 }

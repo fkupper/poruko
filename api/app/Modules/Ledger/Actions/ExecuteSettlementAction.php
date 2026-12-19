@@ -10,6 +10,8 @@ use App\Models\Ledger;
 use App\Models\Posting;
 use App\Models\Settlement;
 use App\Models\Transaction;
+use App\Modules\Ledger\Data\SettlementPeriodData;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use App\Modules\Ledger\Exceptions\CannotSettlePeriodWithEarlierOpenPeriodsException;
 use App\Modules\Ledger\Services\SettlementCycleService;
 use Carbon\CarbonImmutable;
@@ -22,9 +24,9 @@ readonly class ExecuteSettlementAction
         private readonly SettlementCycleService $settlementCycleService,
     ) {}
 
-    public function execute(Ledger $ledger, string $periodEnd): Settlement
+    public function execute(Ledger $ledger, SettlementPeriodEndData $data): Settlement
     {
-        $period = $this->settlementCycleService->resolvePeriodForPeriodEnd($ledger, $periodEnd);
+        $period = $this->settlementCycleService->resolvePeriodForPeriodEnd($ledger, $data->periodEnd);
 
         $existingExecuted = Settlement::query()
             ->where('ledger_id', $ledger->id)
@@ -75,7 +77,7 @@ readonly class ExecuteSettlementAction
                 return $settlement;
             }
 
-            $preview = $this->previewSettlementAction->executeForPeriod($ledger, $period);
+            $preview = $this->previewSettlementAction->executeForPeriod($ledger, SettlementPeriodData::fromArray($period));
             $transferInstructions = $preview['required_transfers'];
 
             foreach ($transferInstructions as $instruction) {

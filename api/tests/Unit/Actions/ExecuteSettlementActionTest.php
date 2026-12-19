@@ -12,6 +12,7 @@ use App\Models\Ledger;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Modules\Ledger\Actions\ExecuteSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -83,7 +84,7 @@ class ExecuteSettlementActionTest extends TestCase
 
         // Act
         $action = $this->app->make(ExecuteSettlementAction::class);
-        $settlement = $action->execute($ledger, '2026-03-31');
+        $settlement = $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
 
         // Assert
         $this->assertSame($ledger->id, $settlement->ledger_id);
@@ -134,8 +135,8 @@ class ExecuteSettlementActionTest extends TestCase
 
         // Act
         $action = $this->app->make(ExecuteSettlementAction::class);
-        $first = $action->execute($ledger, '2026-03-31');
-        $second = $action->execute($ledger, '2026-03-31');
+        $first = $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
+        $second = $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
 
         // Assert
         $this->assertSame($first->id, $second->id);
@@ -203,7 +204,7 @@ class ExecuteSettlementActionTest extends TestCase
         $this->expectExceptionMessage('Earlier open periods must be settled first.');
 
         // Act
-        $action->execute($ledger, '2026-04-30');
+        $action->execute($ledger, new SettlementPeriodEndData('2026-04-30'));
     }
 
     public function testLockingDoesNotAttachPriorMonthUnsettledTransactionsToLaterSettlement(): void
@@ -274,13 +275,13 @@ class ExecuteSettlementActionTest extends TestCase
 
         // Act
         $action = $this->app->make(ExecuteSettlementAction::class);
-        $marchSettlement = $action->execute($ledger, '2026-03-31');
+        $marchSettlement = $action->execute($ledger, new SettlementPeriodEndData('2026-03-31'));
 
         // Assert
         $this->assertSame($marchSettlement->id, $marchTx->fresh()->settlement_id);
         $this->assertNull($aprilTx->fresh()->settlement_id);
 
-        $aprilSettlement = $action->execute($ledger, '2026-04-30');
+        $aprilSettlement = $action->execute($ledger, new SettlementPeriodEndData('2026-04-30'));
 
         $this->assertSame($aprilSettlement->id, $aprilTx->fresh()->settlement_id);
         $this->assertSame($marchSettlement->id, $marchTx->fresh()->settlement_id);

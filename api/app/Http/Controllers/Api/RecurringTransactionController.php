@@ -11,6 +11,7 @@ use App\Models\RecurringTransaction;
 use App\Modules\Ledger\Actions\CreateRecurringTransactionAction;
 use App\Modules\Ledger\Actions\UpdateRecurringTransactionAction;
 use App\Modules\Ledger\Data\CreateRecurringTransactionData;
+use App\Modules\Ledger\Data\RecurringTransactionIndexFiltersData;
 use App\Modules\Ledger\Data\UpdateRecurringTransactionData;
 use App\Modules\Ledger\Queries\RecurringTransactionIndexQuery;
 use Illuminate\Http\JsonResponse;
@@ -25,11 +26,10 @@ class RecurringTransactionController extends Controller
 
         $status = request()->query('status');
 
-        return RecurringTransactionResource::collection($query->execute(
-            $ledger,
-            is_string($status) ? $status : null,
-            request()->boolean('include_inactive', true),
-        ));
+        return RecurringTransactionResource::collection($query->execute($ledger, new RecurringTransactionIndexFiltersData(
+            status: is_string($status) ? $status : null,
+            includeInactive: request()->boolean('include_inactive', true),
+        )));
     }
 
     public function store(

@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Settlement;
 use App\Models\Transaction;
 use App\Modules\Ledger\Actions\PreviewSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use BackedEnum;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -37,7 +38,7 @@ class ShowSettlementBreakdownCommand extends Command
         }
 
         $periodEnd = Carbon::parse($settlement->period_end)->format('Y-m-d');
-        $preview = $this->previewSettlementAction->executeForPeriodEnd($settlement->ledger, $periodEnd);
+        $preview = $this->previewSettlementAction->executeForPeriodEnd($settlement->ledger, new SettlementPeriodEndData($periodEnd));
 
         $this->renderHeader($settlement, $preview);
         $this->renderSummary($preview['summary']);

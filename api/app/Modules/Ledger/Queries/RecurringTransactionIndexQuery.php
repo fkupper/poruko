@@ -4,6 +4,7 @@ namespace App\Modules\Ledger\Queries;
 
 use App\Models\Ledger;
 use App\Models\RecurringTransaction;
+use App\Modules\Ledger\Data\RecurringTransactionIndexFiltersData;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -12,11 +13,13 @@ use Illuminate\Database\Eloquent\Collection;
 final class RecurringTransactionIndexQuery
 {
     /**
-     * @param string|null $status active, previous_version, deleted or all. Null falls back to $includeInactive.
      * @return Collection<int, RecurringTransaction>
      */
-    public function execute(Ledger $ledger, ?string $status, bool $includeInactive = true): Collection
+    public function execute(Ledger $ledger, RecurringTransactionIndexFiltersData $filters): Collection
     {
+        $status = $filters->status;
+        $includeInactive = $filters->includeInactive;
+
         $query = RecurringTransaction::query()
             ->forLedger($ledger->id)
             ->with(['payerAccount', 'destinationAccount'])

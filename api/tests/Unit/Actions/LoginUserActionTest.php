@@ -4,6 +4,7 @@ namespace Tests\Unit\Actions;
 
 use App\Models\User;
 use App\Modules\Auth\Actions\LoginUserAction;
+use App\Modules\Auth\Data\LoginUserData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,10 +24,10 @@ class LoginUserActionTest extends TestCase
         ]);
 
         $action = app(LoginUserAction::class);
-        $result = $action->execute([
+        $result = $action->execute(LoginUserData::fromArray([
             'email' => 'alice@example.com',
             'password' => 'password123',
-        ]);
+        ]));
 
         $this->assertNotNull($result);
         $this->assertSame($user->id, $result['user']->id);
@@ -42,10 +43,10 @@ class LoginUserActionTest extends TestCase
         ]);
 
         $action = app(LoginUserAction::class);
-        $result = $action->execute([
+        $result = $action->execute(LoginUserData::fromArray([
             'email' => 'alice@example.com',
             'password' => 'wrongpassword',
-        ]);
+        ]));
 
         $this->assertNull($result);
     }
@@ -53,10 +54,10 @@ class LoginUserActionTest extends TestCase
     public function testReturnsNullWhenEmailDoesNotExist(): void
     {
         $action = app(LoginUserAction::class);
-        $result = $action->execute([
+        $result = $action->execute(LoginUserData::fromArray([
             'email' => 'nonexistent@example.com',
             'password' => 'anypassword',
-        ]);
+        ]));
 
         $this->assertNull($result);
     }

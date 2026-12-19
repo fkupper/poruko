@@ -4,6 +4,7 @@ use App\Jobs\ExecuteSettlementJob;
 use App\Models\Ledger;
 use App\Models\Settlement;
 use App\Modules\Ledger\Actions\PreviewSettlementAction;
+use App\Modules\Ledger\Data\SettlementPeriodEndData;
 use App\Modules\Ledger\Services\SettlementCycleService;
 use App\Modules\Ledger\Services\SettlementSafetyGateService;
 use Carbon\Carbon;
@@ -40,7 +41,7 @@ Artisan::command('settlements:run-due', function (): void {
             continue;
         }
 
-        $preview = $previewAction->executeForPeriodEnd($ledger, $duePeriodEnd);
+        $preview = $previewAction->executeForPeriodEnd($ledger, new SettlementPeriodEndData($duePeriodEnd));
         $gate = $safetyGate->evaluate($ledger, $preview);
 
         if ($gate['auto_allowed']) {

@@ -14,6 +14,7 @@ use App\Modules\Ledger\Actions\CreatePendingTransactionAction;
 use App\Modules\Ledger\Actions\PostManualTransactionAction;
 use App\Modules\Ledger\Data\CreatePendingTransactionData;
 use App\Modules\Ledger\Data\PostManualTransactionData;
+use App\Modules\Mcp\Data\SubmitMcpTransactionData;
 use App\Modules\Mcp\Services\ActorAccountAuthorizationService;
 
 final readonly class SubmitMcpTransactionAction
@@ -25,11 +26,13 @@ final readonly class SubmitMcpTransactionAction
     ) {}
 
     /**
-     * @param array<string, mixed> $payload
      * @return array{mode: string, pending_transaction?: PendingTransaction, transaction?: Transaction}
      */
-    public function execute(User $actor, Ledger $ledger, LedgerUser $settings, array $payload, bool $forceQueue = false): array
+    public function execute(User $actor, Ledger $ledger, LedgerUser $settings, SubmitMcpTransactionData $data): array
     {
+        $payload = $data->payload;
+        $forceQueue = $data->forceQueue;
+
         $this->accountAuthorization->payerAccountFor($actor, $ledger, (int) $payload['payer_account_id']);
 
         $queue = $forceQueue || $settings->mcp_post_mode === McpPostMode::ApprovalQueue;

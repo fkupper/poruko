@@ -5,6 +5,7 @@ namespace App\Modules\Ledger\Queries;
 use App\Enums\TransactionType;
 use App\Models\Ledger;
 use App\Models\Settlement;
+use App\Modules\Ledger\Data\SettlementIndexFiltersData;
 use Illuminate\Database\Eloquent\Collection;
 
 class SettlementIndexQuery
@@ -12,7 +13,7 @@ class SettlementIndexQuery
     /**
      * @return Collection<int, Settlement>
      */
-    public function execute(Ledger $ledger, int $limit = 12): Collection
+    public function execute(Ledger $ledger, SettlementIndexFiltersData $filters): Collection
     {
         return Settlement::query()
             ->where('ledger_id', $ledger->id)
@@ -24,7 +25,7 @@ class SettlementIndexQuery
             },
             ])
             ->latest('period_end')
-            ->limit($limit)
+            ->limit($filters->limit)
             ->get();
     }
 }
